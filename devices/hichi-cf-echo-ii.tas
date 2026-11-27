@@ -17,6 +17,15 @@ then
 cnt=0
 =#readmeter
 endif
+; restart nightly at 04:00: the free heap shrinks by ~4-5 KB/h until
+; the TLS connection to mosquitto fails and the device hangs
+; (upsecs keeps it from restarting again within the same minute)
+if hours==4
+and mins==0
+and upsecs>600
+then
+=>Restart 1
+endif
 
 #readmeter
 sml(-1 1 "300:8N1")
