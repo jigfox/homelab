@@ -903,6 +903,16 @@ only; the upgrade no longer calls them.
   8N1, then SND_NKE and REQ_UD2 at 8E1. The head's angle on the ring matters:
   after moving it, turn it until the meter answers again. Without a TX pin in the meter line the IR LED is
   permanently on.
+  Firmware: ottelo's `tasmota32c3_ottelo_tas` (Scripter; the `_tc` variant
+  replaces it with TinyC and the script stops running), 15.5.0 since
+  2026-11-27, from `github.com/ottelo9/tasmota-sml-images` (ottelo marks the
+  newest release as a test version; take the one before). The flash has the
+  safeboot layout, so an upload from the running firmware fails with "Not
+  enough space": `Restart 3` boots into safeboot, then upload the `.bin` (not
+  `.factory.bin`) to `/u2?fsz=<file size>` (multipart field `u2`; without
+  `fsz` it fails too). Settings and script survive. On 15.2.0 the free heap
+  shrank by about 4-5 KB/h until the TLS connection to mosquitto failed and the
+  device hung every 1-2 days, hence the script's restart at 04:00.
 - **Garden water balance** (`apps/homeassistant/configmap.yaml`): the REST
   sensor `open_meteo_garden` fetches Open-Meteo every 15 min for `zone.home`
   (7 past days, today, tomorrow; daily index 0-6 past, 7 today, 8 tomorrow;
