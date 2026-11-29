@@ -341,13 +341,36 @@ data:
       # Garden water balance from the Open-Meteo REST sensor (open_meteo_garden).
       # Rain minus ET0 (FAO reference evapotranspiration) over completed days
       # plus the rain so far today. Thresholds: input_number.garden_*.
+      # The rain sensors have no device_class: precipitation, because HA then
+      # displays (and rounds tooltips to) whole millimetres, and template
+      # sensors cannot set a display precision.
       - sensor:
           - default_entity_id: sensor.rain_today
             name: Rain today
             unique_id: rain_today
             unit_of_measurement: mm
-            device_class: precipitation
             state_class: measurement
+            availability: "{{ state_attr('sensor.open_meteo_garden', 'daily') is not none }}"
+            state: >-
+              {% set h = state_attr('sensor.open_meteo_garden', 'hourly') %}
+              {% set now_s = now().strftime('%Y-%m-%dT%H:%M') %}
+              {% set ns = namespace(sum=0) %}
+              {% for t, p in zip(h.time, h.precipitation) %}
+                {% if t.startswith(now_s[:10]) and t <= now_s %}
+                  {% set ns.sum = ns.sum + (p | float(0)) %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.sum | round(1) }}
+          # Same as rain_today, but as a counter for the daily rain chart: the
+          # hourly statistics include the value valid at the start of the hour,
+          # so a daily max of rain_today also catches yesterday's total at
+          # 00:00. total_increasing treats the midnight drop as a reset, and the
+          # chart's daily "change" is exactly that day's rain.
+          - default_entity_id: sensor.rain_daily_total
+            name: Rain daily total
+            unique_id: rain_daily_total
+            unit_of_measurement: mm
+            state_class: total_increasing
             availability: "{{ state_attr('sensor.open_meteo_garden', 'daily') is not none }}"
             state: >-
               {% set h = state_attr('sensor.open_meteo_garden', 'hourly') %}
@@ -363,7 +386,6 @@ data:
             name: Rain yesterday
             unique_id: rain_yesterday
             unit_of_measurement: mm
-            device_class: precipitation
             state_class: measurement
             availability: "{{ state_attr('sensor.open_meteo_garden', 'daily') is not none }}"
             state: "{{ state_attr('sensor.open_meteo_garden', 'daily').precipitation_sum[6] | float(0) | round(1) }}"
@@ -371,7 +393,6 @@ data:
             name: Rain last 3 days
             unique_id: rain_last_3_days
             unit_of_measurement: mm
-            device_class: precipitation
             state_class: measurement
             availability: "{{ state_attr('sensor.open_meteo_garden', 'daily') is not none }}"
             state: "{{ (state_attr('sensor.open_meteo_garden', 'daily').precipitation_sum[4:7] | map('float', 0) | sum) | round(1) }}"
@@ -379,7 +400,6 @@ data:
             name: Rain last 7 days
             unique_id: rain_last_7_days
             unit_of_measurement: mm
-            device_class: precipitation
             state_class: measurement
             availability: "{{ state_attr('sensor.open_meteo_garden', 'daily') is not none }}"
             state: "{{ (state_attr('sensor.open_meteo_garden', 'daily').precipitation_sum[0:7] | map('float', 0) | sum) | round(1) }}"
@@ -387,7 +407,6 @@ data:
             name: Rain tomorrow
             unique_id: rain_tomorrow
             unit_of_measurement: mm
-            device_class: precipitation
             state_class: measurement
             availability: "{{ state_attr('sensor.open_meteo_garden', 'daily') is not none }}"
             state: "{{ state_attr('sensor.open_meteo_garden', 'daily').precipitation_sum[8] | float(0) | round(1) }}"
@@ -1449,12 +1468,15 @@ data:
                 name: Temperatur jetzt
               - type: statistics-graph
                 title: Regen pro Tag
+                # daily change of the rain_daily_total counter = that day's
+                # rain; a daily max (of rain_today or rain_yesterday) also
+                # catches the previous day's value at 00:00
                 entities:
-                  - entity: sensor.rain_yesterday
+                  - entity: sensor.rain_daily_total
                     name: Regen
                 period: day
                 stat_types:
-                  - max
+                  - change
                 chart_type: bar
                 days_to_show: 30
               - type: history-graph
