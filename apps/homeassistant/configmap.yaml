@@ -222,6 +222,27 @@ data:
           User-Agent: homeassistant-evcc-plan
         timeout: 10
     sensor:
+      # 6 h averages of the heat meter's power and spread, which jump with every
+      # 5-minute reading. average_step weights each value by how long it held
+      # (the recorder only stores changes, so a plain mean would be skewed).
+      - platform: statistics
+        name: Heat power 6h average
+        unique_id: heat_power_6h_average
+        entity_id: sensor.heat_power
+        state_characteristic: average_step
+        max_age:
+          hours: 6
+        sampling_size: 1000
+        precision: 2
+      - platform: statistics
+        name: Heat temperature difference 6h average
+        unique_id: heat_temperature_difference_6h_average
+        entity_id: sensor.heat_temperature_difference
+        state_characteristic: average_step
+        max_age:
+          hours: 6
+        sampling_size: 1000
+        precision: 2
       - platform: rest
         name: regenradar
         scan_interval: 300
@@ -1257,6 +1278,8 @@ data:
                 entities:
                   - entity: sensor.heat_temperature_difference
                     name: Spreizung
+                  - entity: sensor.heat_temperature_difference_6h_average
+                    name: Ø 6 h
               - type: history-graph
                 title: Leistung
                 hours_to_show: 48
@@ -1264,6 +1287,8 @@ data:
                 entities:
                   - entity: sensor.heat_power
                     name: Leistung
+                  - entity: sensor.heat_power_6h_average
+                    name: Ø 6 h
   # Garden: water balance and rain (Open-Meteo template sensors), the Gardena
   # irrigation valves (the Pumpe automation switches the pump with them), the
   # pump plug and the mower. Valves 2, 5 and 6 are not connected.
