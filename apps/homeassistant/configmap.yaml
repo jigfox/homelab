@@ -434,10 +434,13 @@ data:
             state_class: measurement
             availability: "{{ (state_attr('sensor.open_meteo_garden', 'daily') or {}).get('temperature_2m_min') is not none }}"
             state: "{{ state_attr('sensor.open_meteo_garden', 'daily').temperature_2m_min[8] | float(0) | round(1) }}"
-          # Rain timer: the radar (regenradar, next 2 h) wins for the start,
-          # otherwise the first 15-minute slot with at least 0.1 mm. A slot's
-          # rain falls in the 15 minutes before its time, hence the - 900.
-          # Raining now: radar rainnow or the current slot is wet.
+          # Rain timer. The radar (regenradar) decides for its 2-hour horizon:
+          # raining now (rainnow), start and end from its raintext ("Regen von
+          # 14:40 bis 15:00", "Regen ab ...", "Regen bis ...") or minutestorain.
+          # Beyond the horizon, or without radar, the first 15-minute
+          # Open-Meteo slot with at least 0.1 mm (a slot's rain falls in the
+          # 15 minutes before its time, hence the - 900). rain_next_end is the
+          # end of the current or the next rain.
           - default_entity_id: sensor.rain_next_start
             name: Rain next start
             unique_id: rain_next_start
@@ -446,21 +449,30 @@ data:
             state: >-
               {% set m = state_attr('sensor.open_meteo_rain_15min', 'minutely_15') %}
               {% set now_ts = now().timestamp() %}
-              {% set radar = state_attr('sensor.regenradar', 'minutestorain') | int(99999999999) %}
-              {% set ns = namespace(start=none, cur=0, first=true) %}
-              {% for t, p in zip(m.time, m.precipitation) if t > now_ts %}
-                {% if ns.first %}{% set ns.cur = p | float(0) %}{% set ns.first = false %}{% endif %}
-                {% if ns.start is none and p | float(0) >= 0.1 %}{% set ns.start = t - 900 %}{% endif %}
-              {% endfor %}
-              {% set raining = state_attr('sensor.regenradar', 'rainnow') | float(0) > 0 or ns.cur >= 0.1 %}
+              {% set text = state_attr('sensor.regenradar', 'raintext') %}
+              {% set radar = text is string %}
+              {% set times = (text or '') | regex_findall('([0-9]{1,2}:[0-9]{2})') %}
+              {% set mins = state_attr('sensor.regenradar', 'minutestorain') | int(99999999999) %}
+              {% if radar %}
+                {% set raining = state_attr('sensor.regenradar', 'rainnow') | float(0) > 0 %}
+              {% else %}
+                {% set raining = (zip(m.time, m.precipitation) | selectattr('0', 'gt', now_ts) | map(attribute='1') | first | default(0) | float(0)) >= 0.1 %}
+              {% endif %}
               {% if raining %}
                 {{ none }}
-              {% elif radar < 120 %}
-                {{ (now() + timedelta(minutes=radar)).isoformat() }}
-              {% elif ns.start is not none %}
-                {{ (ns.start | as_datetime).isoformat() }}
+              {% elif radar and (times | length == 2 or (times | length == 1 and 'bis' not in text)) %}
+                {% set x = today_at(times[0]) %}
+                {% if x < now() - timedelta(hours=1) %}{% set x = x + timedelta(days=1) %}{% endif %}
+                {{ ([x, now()] | max).isoformat() }}
+              {% elif radar and mins < 120 %}
+                {{ (now() + timedelta(minutes=mins)).isoformat() }}
               {% else %}
-                {{ none }}
+                {% set from_ts = now_ts + 7200 if radar else now_ts %}
+                {% set ns = namespace(start=none) %}
+                {% for t, p in zip(m.time, m.precipitation) if t - 900 >= from_ts and ns.start is none and p | float(0) >= 0.1 %}
+                  {% set ns.start = t - 900 %}
+                {% endfor %}
+                {{ (ns.start | as_datetime).isoformat() if ns.start is not none else none }}
               {% endif %}
           - default_entity_id: sensor.rain_next_end
             name: Rain next end
@@ -470,16 +482,35 @@ data:
             state: >-
               {% set m = state_attr('sensor.open_meteo_rain_15min', 'minutely_15') %}
               {% set now_ts = now().timestamp() %}
-              {% set ns = namespace(dry=none, cur=0, first=true) %}
-              {% for t, p in zip(m.time, m.precipitation) if t > now_ts %}
-                {% if ns.first %}{% set ns.cur = p | float(0) %}{% set ns.first = false %}{% endif %}
-                {% if ns.dry is none and p | float(0) < 0.1 %}{% set ns.dry = t - 900 %}{% endif %}
-              {% endfor %}
-              {% set raining = state_attr('sensor.regenradar', 'rainnow') | float(0) > 0 or ns.cur >= 0.1 %}
-              {% if raining and ns.dry is not none %}
-                {{ ([ns.dry, now_ts] | max | as_datetime).isoformat() }}
+              {% set text = state_attr('sensor.regenradar', 'raintext') %}
+              {% set radar = text is string %}
+              {% set times = (text or '') | regex_findall('([0-9]{1,2}:[0-9]{2})') %}
+              {% if radar %}
+                {% set raining = state_attr('sensor.regenradar', 'rainnow') | float(0) > 0 %}
               {% else %}
+                {% set raining = (zip(m.time, m.precipitation) | selectattr('0', 'gt', now_ts) | map(attribute='1') | first | default(0) | float(0)) >= 0.1 %}
+              {% endif %}
+              {% set s = states('sensor.rain_next_start') | as_timestamp(none) %}
+              {% if not raining and s is none %}
                 {{ none }}
+              {% else %}
+                {% set e = none %}
+                {% if radar and (times | length == 2 or (times | length == 1 and 'bis' in text)) %}
+                  {% set e = today_at(times[-1]) %}
+                  {% if e < now() - timedelta(hours=1) %}{% set e = e + timedelta(days=1) %}{% endif %}
+                  {# an end at the radar's horizon is open: the model decides #}
+                  {% if e.timestamp() > now_ts + 6900 %}{% set e = none %}{% endif %}
+                {% endif %}
+                {% if e is not none %}
+                  {{ ([e, now()] | max).isoformat() }}
+                {% else %}
+                  {% set from_ts = [s or now_ts, now_ts + 7200 if radar else now_ts] | max %}
+                  {% set ns = namespace(dry=none) %}
+                  {% for t, p in zip(m.time, m.precipitation) if t - 900 >= from_ts and ns.dry is none and p | float(0) < 0.1 %}
+                    {% set ns.dry = t - 900 %}
+                  {% endfor %}
+                  {{ (ns.dry | as_datetime).isoformat() if ns.dry is not none else none }}
+                {% endif %}
               {% endif %}
           - default_entity_id: sensor.rain_timer
             name: Rain timer
@@ -490,19 +521,20 @@ data:
               {% macro dur(ts) %}{% set mins = ((ts - now()).total_seconds() / 60) | round(0) | int %}{% if mins < 1 %}gleich{% elif mins < 60 %}in {{ mins }} min{% else %}in {{ mins // 60 }} h {{ '%02d' | format(mins % 60) }} min{% endif %}{% endmacro %}
               {% set s = states('sensor.rain_next_start') | as_datetime(none) %}
               {% set e = states('sensor.rain_next_end') | as_datetime(none) %}
-              {% if e is not none %}
-                Regen hört {{ dur(e) }} auf
+              {% if s is not none and e is not none %}
+                Regen {{ dur(s) }}, bis {{ as_local(e).strftime('%H:%M') }}
               {% elif s is not none %}
                 Regen {{ dur(s) }}
+              {% elif e is not none %}
+                Regen hört {{ dur(e) }} auf
               {% else %}
                 {% set m = state_attr('sensor.open_meteo_rain_15min', 'minutely_15') %}
-                {% set now_ts = now().timestamp() %}
-                {% set cur = zip(m.time, m.precipitation) | selectattr('0', 'gt', now_ts) | map(attribute='1') | first | default(0) %}
-                {% if state_attr('sensor.regenradar', 'rainnow') | float(0) > 0 or cur | float(0) >= 0.1 %}
-                  Regen bis Ende morgen
+                {% if state_attr('sensor.regenradar', 'raintext') is string %}
+                  {% set raining = state_attr('sensor.regenradar', 'rainnow') | float(0) > 0 %}
                 {% else %}
-                  Kein Regen bis Ende morgen
+                  {% set raining = (zip(m.time, m.precipitation) | selectattr('0', 'gt', now().timestamp()) | map(attribute='1') | first | default(0) | float(0)) >= 0.1 %}
                 {% endif %}
+                {{ 'Regen bis Ende morgen' if raining else 'Kein Regen bis Ende morgen' }}
               {% endif %}
       # Needs water: dry (7-day balance below the threshold, little rain
       # tomorrow) and growing season (7-day mean temperature at least
@@ -1311,10 +1343,18 @@ data:
                 entity: sensor.rain_next_start
                 name: Nächster Regen
                 icon: mdi:weather-pouring
+                visibility:
+                  - condition: state
+                    entity: sensor.rain_next_start
+                    state_not: unknown
               - type: tile
                 entity: sensor.rain_next_end
                 name: Regen endet
                 icon: mdi:weather-partly-cloudy
+                visibility:
+                  - condition: state
+                    entity: sensor.rain_next_end
+                    state_not: unknown
               - type: tile
                 entity: sensor.regenradar
                 name: Radar
@@ -1323,29 +1363,43 @@ data:
                   columns: 12
               # One bar per hour (rain in mm/h, from the 15-minute forecast;
               # slots 4h+1..4h+4 are hour h, slot 0 is the quarter before
-              # midnight). On DST change days the hours shift by one.
+              # midnight). On DST change days the hours shift by one. The
+              # radar row marks the hours of the radar's rain window (from the
+              # rain_next_* sensors, only within its 2-hour horizon).
               - type: markdown
                 title: Regen heute und morgen
                 content: |
                   {% set m = state_attr('sensor.open_meteo_rain_15min', 'minutely_15') %}
                   {% if m is none %}Keine Daten{% else %}
                   {% set bars = '·▁▂▃▄▅▆▇█' %}
-                  {% set ns = namespace(d0='', d1='', s0=0, s1=0) %}
+                  {% set now_ts = now().timestamp() %}
+                  {% set ns = namespace(d0='', d1='', s0=0, s1=0, radar='') %}
                   {% for h in range(48) %}
                   {% set s = m.precipitation[4 * h + 1:4 * h + 5] | map('float', 0) | sum %}
                   {% set i = 0 if s < 0.1 else 1 if s < 0.3 else 2 if s < 0.6 else 3 if s < 1 else 4 if s < 2 else 5 if s < 4 else 6 if s < 6 else 7 if s < 10 else 8 %}
                   {% if h < 24 %}{% set ns.d0 = ns.d0 ~ bars[i] %}{% set ns.s0 = ns.s0 + s %}{% else %}{% set ns.d1 = ns.d1 ~ bars[i] %}{% set ns.s1 = ns.s1 + s %}{% endif %}
                   {% endfor %}
+                  {% set rs = states('sensor.rain_next_start') | as_timestamp(none) %}
+                  {% set re = states('sensor.rain_next_end') | as_timestamp(none) %}
+                  {% set hz = now_ts + 7200 %}
+                  {% set a = rs if rs is not none else now_ts %}
+                  {% set b = [re if re is not none else hz, hz] | min %}
+                  {% set radar = state_attr('sensor.regenradar', 'raintext') is string
+                     and (rs is not none or state_attr('sensor.regenradar', 'rainnow') | float(0) > 0) and a < hz %}
+                  {% set midnight = today_at('00:00').timestamp() %}
+                  {% for h in range(24) %}{% set hs = midnight + 3600 * h %}{% set ns.radar = ns.radar ~ ('≈' if radar and hs < b and hs + 3600 > a else ' ') %}{% endfor %}
                   ```
-                  Heute  {{ '%.1f' | format(ns.s0) }} mm
+                  Heute  {{ '%.1f' | format(ns.s0) }} mm (ganzer Tag)
                   00    06    12    18
-                  {{ ns.d0 }}
-                  {{ ' ' * now().hour }}▲
+                  {{ ns.d0 }} Vorhersage
+                  {% if radar %}{{ ns.radar }} Radar
+                  {% endif %}{{ ' ' * now().hour }}▲ jetzt
                   Morgen {{ '%.1f' | format(ns.s1) }} mm
                   00    06    12    18
-                  {{ ns.d1 }}
+                  {{ ns.d1 }} Vorhersage
                   ```
-                  · trocken  ▁ <0,3  ▃ <1  ▅ <4  █ ≥10 mm/h
+                  · trocken  ▁ <0,3  ▃ <1  ▅ <4  █ ≥10 mm/h (Open-Meteo)
+                  ≈ Regen laut Radar (nächste 2 h; der Timer folgt dem Radar)
                   {% endif %}
           - type: grid
             cards:
