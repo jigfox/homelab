@@ -96,7 +96,7 @@ spec:
               value: "1"
             - name: OIDC_EMAIL_LINKING
               value: "1"
-          image: ghcr.io/duartesantos8/opengym-api:1.4.5
+          image: ghcr.io/duartesantos8/opengym-api:1.4.6
           name: api
           ports:
             - containerPort: 3000
