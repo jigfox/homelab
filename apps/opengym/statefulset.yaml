@@ -29,7 +29,7 @@ spec:
             # only parsed by nginx (kube-dns), the backend is an IP
             - name: RESOLVER
               value: 10.96.0.10
-          image: ghcr.io/duartesantos8/opengym-web:1.4.5
+          image: ghcr.io/duartesantos8/opengym-web:1.4.6
           name: web
           ports:
             - containerPort: 8080
