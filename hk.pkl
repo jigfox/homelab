@@ -2,8 +2,8 @@
 // (`hk install --mise`) and by CI (`hk check --all --slow --profile ci`).
 // Tools are pinned in mise.toml; keep the version in both URLs equal to the
 // `hk` pin there (Renovate bumps them together).
-amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Builtins.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Builtins.pkl"
 
 // Vendored/generated: the Gateway API CRDs are `--check`ed by their own
 // workflow, Flux's components are self-managed. Neither may be reformatted.
