@@ -28,7 +28,7 @@ jobs:
       # only what hk's steps need: not krr, fnox, sops, the pipx tool or talos
       # (node for renovate_config is on the runner image; the enter hook of
       # mise.toml only runs in an activated shell, which this is not)
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           install_args: hk actionlint zizmor shellcheck gitleaks opentofu yq helm kubectl kubeconform
           experimental: true # mise.toml is a monorepo root
