@@ -1,7 +1,7 @@
 clusterName: homelab
 clusterEndpoint: ENC[AES256_GCM,data:HeydPjsxUL8BAqBZex0L9xRjz0ncAgN32lg=,iv:lfcPp3gSkJR4lOC/8bnjWTSlGnl2bzpPL5DkkEZNiRk=,tag:BWfEzlwewMzUqcP9FFqt8g==,type:str]
 talosVersion: 1.14.7
-kubernetesVersion: 1.37.1
+kubernetesVersion: 1.37.3
 schematicId: '@schematic-rk1.yaml'
 secretsPath: talsecret.sops.yaml
 data:
@@ -17,20 +17,20 @@ nodes:
     ip: ENC[AES256_GCM,data:tjkdPebK8qlg7V6pOQ==,iv:eaFpXiie8HCmPAUSCABtDlGFRtasnJYpOOOABBzONcs=,tag:gSqubW+EqYMIj0q+gEopGg==,type:str]
     role: control-plane
     data:
-      zone: ENC[AES256_GCM,data:bW0UCg==,iv:eq4NlvSdJTWhCYpNXiL9aHg0ecyqKtIz6aTZPscE+jw=,tag:+w52aL+1XkT7SmtosiZutg==,type:str]
-      dataDiskSelector: ENC[AES256_GCM,data:CAQrV4lFZdaSnQXB8xoYuqCS+C4L8xqigmEQOQ6i7A==,iv:nMLpv8VPXzzjHn3dFztLb8cjM6PzwkwcKNaf9ITjhsI=,tag:9Aoi4eXEBJGKt+djY6YP0Q==,type:str]
+      zone: ENC[AES256_GCM,data:j/hxyw==,iv:ldwwrE1vURjPzKPeaT5V2ZywSGvvmPHFm8dEIS1Zw00=,tag:0n776pXyzSKxDdY2r61HIQ==,type:str]
+      dataDiskSelector: ENC[AES256_GCM,data:Ix8aQ5QP+XzG5IzFKWyfRA1kHdhfr2vxCKpTwcxG8A==,iv:ESKt/dYd+rBLj093FE39JSyW0RgLLk/UNiVgUtC19Z8=,tag:zj7e85xNWLu8aro2mUA++A==,type:str]
   - host: node2
     ip: ENC[AES256_GCM,data:qyaXCUuDzrppcWnLZA==,iv:N9MqM+vCU7/9AKPvtFm4KhaNU8M9n83Mml66bYL3jA0=,tag:K8ahQcLOQ8iqMQHKEnplwA==,type:str]
     role: worker
     data:
-      zone: ENC[AES256_GCM,data:rzzkUQ==,iv:VWUGcuSwV13Xm0BC0Vy3vt3b5R2Xte6iaM4BRrHvMwQ=,tag:bXoOYMz4M2H94aitajMQQg==,type:str]
-      dataDiskSelector: ENC[AES256_GCM,data:Qth2RatSGxmyqv/hHIlpDfoZB2uLOz9pF54WuHTH0w==,iv:L2p2wG+wRHMSCHU1W9qZwZwRXBiCELDrWpfTMg3Isn8=,tag:fOUwObWCtGqzDp9zHCqNkQ==,type:str]
+      zone: ENC[AES256_GCM,data:j/hxyw==,iv:ldwwrE1vURjPzKPeaT5V2ZywSGvvmPHFm8dEIS1Zw00=,tag:0n776pXyzSKxDdY2r61HIQ==,type:str]
+      dataDiskSelector: ENC[AES256_GCM,data:Ix8aQ5QP+XzG5IzFKWyfRA1kHdhfr2vxCKpTwcxG8A==,iv:ESKt/dYd+rBLj093FE39JSyW0RgLLk/UNiVgUtC19Z8=,tag:zj7e85xNWLu8aro2mUA++A==,type:str]
   - host: node3
     ip: ENC[AES256_GCM,data:+0A40zK6C9zvbWYdtw==,iv:kfnFJnOYHX7EQkmcn1TwIasCq46WXMemtsFTnDJlVE8=,tag:1cDETs5VlYdR7ieh/Bh7zw==,type:str]
     role: worker
     data:
-      zone: ENC[AES256_GCM,data:7q9ywA==,iv:CjfM9AlRUWxzchMrjZom65cXvEQLwCSW9dqber+uW30=,tag:299zFqy/QyLqliOlAIDVew==,type:str]
-      dataDiskSelector: ENC[AES256_GCM,data:CfgPHGCM+XWNbvUJt87h+8sJwI9Yjfd9g72koMBpCg==,iv:QhXf714JC1tZeQDxuAsLtuV4Bd3uc5M1pGCpky4/fbA=,tag:OBmXDrGoPpqziMg0CUGBwg==,type:str]
+      zone: ENC[AES256_GCM,data:j/hxyw==,iv:ldwwrE1vURjPzKPeaT5V2ZywSGvvmPHFm8dEIS1Zw00=,tag:0n776pXyzSKxDdY2r61HIQ==,type:str]
+      dataDiskSelector: ENC[AES256_GCM,data:Ix8aQ5QP+XzG5IzFKWyfRA1kHdhfr2vxCKpTwcxG8A==,iv:ESKt/dYd+rBLj093FE39JSyW0RgLLk/UNiVgUtC19Z8=,tag:zj7e85xNWLu8aro2mUA++A==,type:str]
   - host: node4
     ip: ENC[AES256_GCM,data:bA7JadNoE2u4xs7PVw==,iv:qkhQTJb3AU23lyBtoMseNiBKqQtSOgc12Td/cV/RzF0=,tag:WsnMDUD8xE2djEztpgMMzA==,type:str]
     role: control-plane
@@ -56,7 +56,7 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: age1zf8cfg0hrzz6k3hfp3jeuttud8sak8hk5qdruhaw3m9alem93scqs2c0pj
   encrypted_regex: ^(ip|clusterEndpoint|data)$
-  lastmodified: "2026-12-06T12:10:55Z"
-  mac: ENC[AES256_GCM,data:aYyrFbkCbBfD+I7svYIW7LJjox7Knw2HyKH/kTSKCaJ/MZAQM99Y5LhUBO22LsVdvfth+DFYn0evuJGkaX/sIgfgWZhfFN06dE2sBYYlCNte7xIZp6ymGxTjxh8Y2+UM+CdEmRjc9rmJuLZxjWKA5l+FJSXjv78wNzIJhuvKuOw=,iv:azQaGieOjYPLdqFMr61kwlrralBvqqMOJl84+Jf2Z7Y=,tag:VDIiNeUBKaU9k9LaHG3q8g==,type:str]
+  lastmodified: "2026-12-06T13:16:02Z"
+  mac: ENC[AES256_GCM,data:leU8B1zk+DlVju5UuGOI2ob1J5Oa702D3j4RKtI7K8iQGi6BQC8JBhVZ6LDvJc81t2V+xaxUZKsa5jS4oKrTxJxZ8CegasaDz0G+kYHnyJr6BON7DmEjlN86YBpBUodXP16GCA+AG8PxyoeLDVGRThynFS+wqz/ol1DTC6iUn78=,iv:IPMsh/nM3NVnhuGtquB16ILraOvpPz9knpLlx3f2OfI=,tag:sUxrVjvEh+IVLS5g+/3elQ==,type:str]
   mac_only_encrypted: true
   version: 3.13.3
