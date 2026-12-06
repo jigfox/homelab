@@ -2,6 +2,7 @@ monorepo_root = true
 
 [monorepo]
 config_roots = ["talos"]
+lockfile = true
 
 [tools]
 actionlint = "1.7.12"

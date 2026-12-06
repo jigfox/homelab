@@ -155,11 +155,11 @@ Secret gets the new key first; follow "Rotating the sops age key" in
 Tooling is pinned in `mise.toml` (repo-wide) and `talos/mise.toml` (Talos-only:
 talosctl, tpi, cilium-cli); `mise install` in both, then work inside the
 directory. It is a mise monorepo, so Talos tasks run from the root as
-`mise //talos:<task>`. `mise.lock` and `talos/mise.lock` pin every tool's
-URL and checksum for `linux-x64` and `macos-arm64` (the `pipx:qrcode`
-dependency graph in `.mise/locks/`); after changing a pin by hand run `mise
-lock` in that directory (with a Python on `PATH` for the pipx entry, e.g.
-`mise x python@3.14 -- mise lock`). `KUBECONFIG` is exported at the root and `TALOSCONFIG`
+`mise //talos:<task>`. The single root `mise.lock` (`[monorepo] lockfile =
+true`) pins every tool of both configs, URL and checksum for `linux-x64` and
+`macos-arm64` (the `pipx:qrcode` dependency graph in `.mise/locks/`); after
+changing a pin by hand run `mise lock` at the root (with a Python on `PATH` for
+the pipx entry, e.g. `mise x python@3.14 -- mise lock`). `KUBECONFIG` is exported at the root and `TALOSCONFIG`
 in `talos/`, both pointing into `talos/clusterconfig/`. Entering the repo runs
 `mise //talos:clientconfigs`, which generates both offline from the secrets
 bundle (sops key needed) when missing or expiring within 14 days (`--force`
@@ -226,9 +226,13 @@ only; the upgrade no longer calls them.
   whitespace, newline and `tofu fmt` fixes.
 - **Renovate** automerges patch/digest only; `cilium`, `longhorn`, `cert-manager`,
   `victoria-metrics-k8s-stack`, `cloudnative-pg`, `plugin-barman-cloud` and the
-  `cloudnative-vectorchord` Postgres image are always reviewed, as are the `talosctl` and
-  `kubectl` mise pins (they must match the cluster). The generated flux
-  components are ignored.
+  `cloudnative-vectorchord` Postgres image are always reviewed, as are the
+  groups `talos` (`talosVersion` in `talos/topf.yaml` plus the `talosctl` pin)
+  and `kubernetes` (`kubernetesVersion` plus the `kubectl` pin). Merging one
+  only changes git: the cluster follows with `mise //talos:upgrade` /
+  `upgrade-k8s` (Talos first). Renovate can edit those plain values only
+  because `talos/.sops.yaml` sets `mac_only_encrypted` (a full MAC would break
+  decryption); keep it. The generated flux components are ignored.
 - `prune: true` everywhere except `infra-cilium` — deleting the CNI's manifests
   must not delete the CNI.
 

@@ -112,6 +112,24 @@
         "https://raw\\.githubusercontent\\.com/(?<depName>[^/]+/[^/]+)/(?<currentValue>v[0-9][^/]*)/"
       ],
       "datasourceTemplate": "github-tags"
+    },
+    {
+      "description": "cluster Talos version in topf.yaml (plain value; talos/.sops.yaml sets mac_only_encrypted so the edit keeps the file decryptable)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^talos/topf\\.yaml$/"],
+      "matchStrings": ["\\ntalosVersion: (?<currentValue>\\d+\\.\\d+\\.\\d+)\\n"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "siderolabs/talos",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "cluster Kubernetes version in topf.yaml (plain value, see above)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^talos/topf\\.yaml$/"],
+      "matchStrings": ["\\nkubernetesVersion: (?<currentValue>\\d+\\.\\d+\\.\\d+)\\n"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "kubernetes/kubernetes",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ],
   "packageRules": [
@@ -193,10 +211,18 @@
       "enabled": false
     },
     {
-      "description": "talosctl and kubectl have to stay in step with the cluster version",
-      "matchManagers": ["mise"],
-      "matchPackageNames": ["talosctl", "kubectl"],
-      "automerge": false
+      "description": "the cluster's Talos version (topf.yaml) and the talosctl pin move together (checks.py versions wants the same minor); merging only changes git, the nodes follow with mise //talos:upgrade",
+      "matchDepNames": ["siderolabs/talos", "talosctl"],
+      "groupName": "talos",
+      "automerge": false,
+      "prBodyNotes": ["After merging: `mise //talos:upgrade --dry-run`, then `mise //talos:upgrade`. Upgrade Talos before Kubernetes; a new Kubernetes minor needs a Talos release that supports it."]
+    },
+    {
+      "description": "the cluster's Kubernetes version (topf.yaml) and the kubectl pin move together; the cluster follows with mise //talos:upgrade-k8s",
+      "matchDepNames": ["kubernetes/kubernetes", "kubectl"],
+      "groupName": "kubernetes",
+      "automerge": false,
+      "prBodyNotes": ["Merge after any pending Talos upgrade, and only if the running Talos supports this version. Then `mise //talos:upgrade-k8s --dry-run`, then `mise //talos:upgrade-k8s`."]
     },
     {
       "description": "Vendored Gateway API CRDs: the PR only bumps the version line, so it must never automerge (keep this rule last: later rules win)",
