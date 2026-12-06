@@ -1,0 +1,38 @@
+# Kubernetes follows Talos: tuppr starts it only while no TalosUpgrade is
+# queued or running, so merging both Renovate PRs still upgrades in that order.
+# The target version is the same as kubernetesVersion in talos/topf.yaml
+# (checks.py versions fails if they differ). There can be only one of these.
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: KubernetesUpgrade
+metadata:
+  name: kubernetes
+spec:
+  kubernetes:
+    version: v1.37.3
+  maintenance:
+    windows:
+      - start: "0 10 * * 6"
+        duration: 6h
+        timezone: Europe/Berlin
+      - start: "0 10 * * 0"
+        duration: 6h
+        timezone: Europe/Berlin
+  # as in talos-cluster.yaml (the control plane restarts one component at a time)
+  healthChecks:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+      namespace: longhorn-system
+      description: attached Longhorn volumes healthy
+      expr: status.state != "attached" || status.robustness == "healthy"
+    - apiVersion: longhorn.io/v1beta2
+      kind: Engine
+      namespace: longhorn-system
+      description: no Longhorn replica rebuilding
+      expr: >-
+        (!has(status.rebuildStatus) || size(status.rebuildStatus) == 0) &&
+        (!has(status.replicaModeMap) || status.replicaModeMap.all(k, status.replicaModeMap[k] != "WO"))
+    - apiVersion: longhorn.io/v1beta2
+      kind: Node
+      namespace: longhorn-system
+      description: Longhorn nodes Ready
+      expr: status.conditions.filter(c, c.type == "Ready").all(c, c.status == "True")

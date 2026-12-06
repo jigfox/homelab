@@ -1,0 +1,66 @@
+# What the hook Jobs of the TalosUpgrade CRs (serviceAccountName tuppr-hooks)
+# may do: switch Longhorn's replica-auto-balance around a run and start one
+# descheduler pass afterwards. Nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tuppr-hooks
+  namespace: tuppr
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tuppr-hooks
+  namespace: longhorn-system
+rules:
+  - apiGroups: ["longhorn.io"]
+    resources: ["settings"]
+    resourceNames: ["replica-auto-balance"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tuppr-hooks
+  namespace: longhorn-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tuppr-hooks
+subjects:
+  - kind: ServiceAccount
+    name: tuppr-hooks
+    namespace: tuppr
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tuppr-hooks
+  namespace: kube-system
+rules:
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    resourceNames: ["descheduler"]
+    verbs: ["get"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch"]
+  # the previous pass's Job, removed before the next is created
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    resourceNames: ["descheduler-tuppr"]
+    verbs: ["delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tuppr-hooks
+  namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tuppr-hooks
+subjects:
+  - kind: ServiceAccount
+    name: tuppr-hooks
+    namespace: tuppr

@@ -16,3 +16,4 @@ resources:
   - ./csi-driver-nfs.yaml
   - ./cnpg.yaml
   - ./headlamp.yaml
+  - ./tuppr.yaml

@@ -1,0 +1,17 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-tuppr-config
+  namespace: flux-system
+spec:
+  # the TalosUpgrade / KubernetesUpgrade CRDs and their webhook come with
+  # tuppr, the health checks read Longhorn
+  dependsOn:
+    - name: infra-tuppr
+    - name: infra-longhorn
+  interval: 1h
+  prune: true
+  path: ./infrastructure/configs/tuppr
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

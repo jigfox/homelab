@@ -1,0 +1,27 @@
+# Ingress allow-list: everything not listed here is dropped (egress is not
+# restricted: the Talos API on every node, Alertmanager, the Kubernetes API).
+# kubelet probes from the host are always allowed. The upgrade and hook Jobs
+# run in this namespace but accept no connections.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ingress
+  namespace: tuppr
+spec:
+  endpointSelector: {}
+  ingress:
+    # admission webhooks, called by the kube-apiserver
+    - fromEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "9443"
+              protocol: TCP
+    # vmagent scrapes /metrics
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP

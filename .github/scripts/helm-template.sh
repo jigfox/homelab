@@ -24,9 +24,15 @@ for f in "${files[@]}"; do
   if [ -z "$url" ]; then
     echo "  FAIL $name: no HelmRepository named '$src' in infrastructure/sources"; rc=1; continue
   fi
-  case " $added " in *" $src "*) ;; *) helm repo add --force-update "$src" "$url" >/dev/null 2>&1; added="$added $src";; esac
+  # an OCI registry has no index to add: the chart is addressed by URL
+  case "$url" in
+    oci://*) ref="${url%/}/$chart";;
+    *)
+      ref="$src/$chart"
+      case " $added " in *" $src "*) ;; *) helm repo add --force-update "$src" "$url" >/dev/null 2>&1; added="$added $src";; esac;;
+  esac
   yq -P 'select(.kind=="HelmRelease") | .spec.values' "$f" | subst > /tmp/vals.yaml
-  if helm template "$name" "$src/$chart" --version "$ver" --kube-version "$kube" -f /tmp/vals.yaml >/dev/null 2>/tmp/helm.err; then
+  if helm template "$name" "$ref" --version "$ver" --kube-version "$kube" -f /tmp/vals.yaml >/dev/null 2>/tmp/helm.err; then
     echo "  ok   $name -> $chart $ver ($src)"
   else
     echo "  FAIL $name -> $chart $ver ($src)"; sed 's/^/        /' /tmp/helm.err | head -5; rc=1

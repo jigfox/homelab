@@ -26,6 +26,8 @@ resources:
   - ./infra-krr.yaml
   - ./infra-headlamp.yaml
   - ./infra-descheduler.yaml
+  - ./infra-tuppr.yaml
+  - ./infra-tuppr-config.yaml
   - ./infra-tofu-controller.yaml
   - ./infra-unifi.yaml
   - ./infra-healthchecks.yaml

@@ -1,0 +1,54 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tuppr
+  namespace: tuppr
+spec:
+  releaseName: tuppr
+  targetNamespace: tuppr
+  interval: 1h
+  chart:
+    spec:
+      chart: tuppr
+      version: 0.5.16
+      sourceRef:
+        kind: HelmRepository
+        name: tuppr
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  # Upgrade controller for the TalosUpgrade / KubernetesUpgrade CRs in
+  # infrastructure/configs/tuppr. It talks to the Talos API with the Secret
+  # tuppr-talosconfig, which Talos generates from the chart's talos.dev
+  # ServiceAccount (os:admin, allowed in talos/control-plane/04-talos-api-access.yaml).
+  values:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+    rbac:
+      # the default reads every resource in the cluster, Secrets included; the
+      # health checks in the CRs need only Longhorn (Nodes and the upgrade CRs
+      # are in the controller's fixed rules)
+      healthCheckRules:
+        - apiGroups: ["longhorn.io"]
+          resources: ["volumes", "engines", "nodes"]
+          verbs: ["get", "list", "watch"]
+    # holds an Alertmanager silence while a run reboots nodes (spec.silences)
+    silences:
+      enabled: true
+      alertmanager:
+        address: http://vmalertmanager-vm.monitoring.svc:9093
+    monitoring:
+      serviceMonitor:
+        enabled: true
+      prometheusRule:
+        enabled: true
+      dashboards:
+        enabled: true
+        # the Grafana sidecar of the monitoring release reads its own namespace
+        namespace: monitoring

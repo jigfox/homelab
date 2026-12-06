@@ -150,7 +150,19 @@ def check_versions() -> int:
         bad.append(f"kubectl {kubectl} (mise.toml) is more than one minor away from Kubernetes {kube}")
     if minor(talosctl) != minor(talos):
         bad.append(f"talosctl {talosctl} (talos/mise.toml) does not match Talos {talos}")
-    print(f"  kubernetes {kube} / kubectl {kubectl} | talos {talos} / talosctl {talosctl}")
+    # the tuppr plans carry the same versions (v-prefixed), so merging the
+    # Renovate PR is what makes the cluster follow
+    plans = []
+    for path, expr, want in [
+        ("infrastructure/configs/tuppr/talos-cluster.yaml", ".spec.talos.version", talos),
+        ("infrastructure/configs/tuppr/talos-nas.yaml", ".spec.talos.version", talos),
+        ("infrastructure/configs/tuppr/kubernetes.yaml", ".spec.kubernetes.version", kube),
+    ]:
+        have = yq(expr, path)[0]
+        plans.append(have)
+        if have != f"v{want}":
+            bad.append(f"{path} {expr} is {have}, topf.yaml says v{want}")
+    print(f"  kubernetes {kube} / kubectl {kubectl} | talos {talos} / talosctl {talosctl} | tuppr plans {'/'.join(plans)}")
     for b in bad: print("  FAIL", b)
     return 1 if bad else 0
 

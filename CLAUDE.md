@@ -202,7 +202,12 @@ mise //talos:upgrade-k8s [--dry-run] [--sync-manifests]  # bump kubernetesVersio
 mise //talos:longhorn-down [--dry-run] / longhorn-up  # park/restore manually, state in backup/longhorn-workloads.json
 ```
 
-Upgrade Talos with `mise //talos:upgrade`, not a bare `topf upgrade`. It goes
+Upgrades normally run in the cluster (see "tuppr" under "Cluster facts"):
+merging the Renovate PR is enough. The mise tasks `upgrade`, `upgrade-k8s` and
+`reboot` stay as manual fallbacks; suspend the tuppr CRs first, otherwise the
+controller fights them.
+
+Upgrade Talos by hand with `mise //talos:upgrade`, not a bare `topf upgrade`. It goes
 node by node (workers, control planes, nas last) without scaling anything down,
 and only moves on once every attached Longhorn volume is `healthy` with no
 replica rebuilding. `replica-auto-balance` is set to `disabled` for the
@@ -228,9 +233,11 @@ only; the upgrade no longer calls them.
   `victoria-metrics-k8s-stack`, `cloudnative-pg`, `plugin-barman-cloud` and the
   `cloudnative-vectorchord` Postgres image are always reviewed, as are the
   groups `talos` (`talosVersion` in `talos/topf.yaml` plus the `talosctl` pin)
-  and `kubernetes` (`kubernetesVersion` plus the `kubectl` pin). Merging one
-  only changes git: the cluster follows with `mise //talos:upgrade` /
-  `upgrade-k8s` (Talos first). Renovate can edit those plain values only
+  and `kubernetes` (`kubernetesVersion` plus the `kubectl` pin). The tuppr CRs
+  carry the same versions and join these groups (regex managers, the `v` stays
+  outside the capture; `checks.py versions` fails if a CR differs from
+  `topf.yaml`), so merging one makes tuppr upgrade the cluster in its next
+  window. Renovate can edit those plain values only
   because `talos/.sops.yaml` sets `mac_only_encrypted` (a full MAC would break
   decryption); keep it. The generated flux components are ignored.
 - `prune: true` everywhere except `infra-cilium` — deleting the CNI's manifests
@@ -359,9 +366,46 @@ only; the upgrade no longer calls them.
   Envoy upstream clusters are named
   `gateway-default/cilium-gateway-<gateway>/<namespace>_<service>_<port>`.
 - **Descheduler** (`kube-system`, CronJob `descheduler`, nightly at 03:00 and
-  once at the end of `mise //talos:upgrade`) evens out CPU/memory requests with
+  once at the end of every Talos upgrade, by tuppr's hook or the mise task) evens out CPU/memory requests with
   `LowNodeUtilization` (thresholds 20, targets 35, `nodeFit: true`), skipping
   kube-system, longhorn-system, flux-system, cert-manager and kyverno.
+- **tuppr** (`infra-tuppr`, namespace `tuppr`, then `infra-tuppr-config`) runs the
+  Talos and Kubernetes upgrades in the cluster (`github.com/home-operations/tuppr`,
+  OCI HelmRepository, the repo's only one; `helm-template.sh` handles `oci://`).
+  The CRs in `infrastructure/configs/tuppr`: `TalosUpgrade` `cluster` (every node
+  but the nas, workers first, then one control plane at a time), `TalosUpgrade`
+  `nas` (runs only once `cluster` is `Completed` for the same generation, so the
+  nas is last) and the single `KubernetesUpgrade` `kubernetes` (tuppr starts it
+  only while no TalosUpgrade is queued or running, so Talos goes first even if
+  both Renovate PRs merge). Their versions are `v`-prefixed copies of
+  `talosVersion`/`kubernetesVersion` in `talos/topf.yaml`; merging the Renovate
+  PR is the trigger. Runs start only in the windows Saturday and Sunday
+  10:00-16:00 Europe/Berlin (a run finishes its node and re-checks the window
+  before the next, so it may continue the next window). The health checks mirror
+  `talos/lib/rollout.sh` (attached Longhorn volumes healthy, no replica rebuilding,
+  Longhorn nodes Ready; tuppr's built-in gate adds Ready nodes, Talos services
+  and etcd), `policy.timeout` is 30m. Pre hook: `replica-auto-balance` to
+  `disabled`; post hooks: back to `best-effort` (the value in the Longhorn
+  release) and one descheduler Job `descheduler-tuppr`. The hooks are
+  `registry.k8s.io/kubectl` Jobs (`serviceAccountName: tuppr-hooks`, Roles in
+  `hooks-rbac.yaml`); the CRD has no `resources` field for hooks, so Kyverno's
+  `require-resources` reports them (Audit), accepted. `spec.silences` holds an
+  Alertmanager silence (VMAlertmanager, `silences` in the chart values) for the
+  alerts a reboot fires, at most 8h. tuppr talks to the Talos API with the Secret
+  `tuppr-talosconfig`, which Talos generates from the chart's talos.dev
+  ServiceAccount (role `os:admin`, namespace `tuppr` in
+  `talos/control-plane/04-talos-api-access.yaml`, control planes only; roll that
+  patch out with `topf apply` **before** `infra-tuppr`). The chart's health check
+  ClusterRole is narrowed to Longhorn (the default reads every Secret). Network
+  policy: webhook 9443 from `kube-apiserver`, metrics 8081 from `monitoring`
+  (ServiceMonitor, VMRule and the Grafana dashboard from the chart, the dashboard
+  ConfigMap in `monitoring`). Steering: `kubectl get talosupgrade,kubernetesupgrade -w`;
+  suspend with `kubectl annotate <kind> <name> tuppr.home-operations.com/suspend=true`
+  (remove with `suspend-`), retry a `Failed` run with
+  `tuppr.home-operations.com/reset="$(date)"`. A Talos upgrade by tuppr does not
+  change `machine.install.image`, so afterwards `topf apply --dry-run` may show the
+  installer image (and `mise //talos:reboot` refuses until it is applied): check
+  after the first real upgrade and, if so, `topf apply --mode=no-reboot`.
 - **Intel iGPU** (`infra-intel-igpu`, namespace `intel-igpu`): three
   HelmReleases, `nfd` (node-feature-discovery, worker on every node), then
   `intel-device-plugins-operator` (amd64 only, webhook certificate from a
@@ -425,8 +469,10 @@ only; the upgrade no longer calls them.
   With `backup-writer` its deletes are only delete markers, gone for good after
   the 30 days. The CronJob `etcd-backup` (`infrastructure/base/etcd-backup`,
   daily 02:20 on a control plane) takes a `talosctl etcd snapshot` through the
-  Talos API (`talos/control-plane/04-talos-api-access.yaml` allows only role
-  `os:etcd:backup` in that namespace) and stores it as restic host `etcd`;
+  Talos API (`talos/control-plane/04-talos-api-access.yaml` allows the roles
+  `os:etcd:backup` and, for tuppr, `os:admin`; roles and namespaces are a cross
+  product, so what keeps this namespace at `os:etcd:backup` is its ServiceAccount
+  spec in git) and stores it as restic host `etcd`;
   restore with `restic restore latest --host etcd`, then
   `talosctl bootstrap --recover-from`. Rotating the
   password: `restic key add`, update `cluster-secrets`, restart the restic pods

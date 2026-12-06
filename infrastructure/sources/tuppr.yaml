@@ -1,0 +1,10 @@
+# OCI registry, not an index.yaml repository: the only one of its kind here
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: tuppr
+  namespace: flux-system
+spec:
+  type: oci
+  interval: 24h
+  url: oci://ghcr.io/home-operations/charts

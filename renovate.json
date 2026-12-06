@@ -130,6 +130,24 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "kubernetes/kubernetes",
       "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "Talos target version of the tuppr plans (the CR value carries a v; the literal v stays outside the capture so Renovate writes it back unchanged); same dependency as topf.yaml, so one PR",
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure/configs/tuppr/talos-.+\\.yaml$/"],
+      "matchStrings": ["\\n  talos:\\n    version: v(?<currentValue>\\d+\\.\\d+\\.\\d+)\\n"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "siderolabs/talos",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "Kubernetes target version of the tuppr plan (v kept outside the capture, see above)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure/configs/tuppr/kubernetes\\.yaml$/"],
+      "matchStrings": ["\\n  kubernetes:\\n    version: v(?<currentValue>\\d+\\.\\d+\\.\\d+)\\n"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "kubernetes/kubernetes",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     }
   ],
   "packageRules": [
@@ -211,18 +229,18 @@
       "enabled": false
     },
     {
-      "description": "the cluster's Talos version (topf.yaml) and the talosctl pin move together (checks.py versions wants the same minor); merging only changes git, the nodes follow with mise //talos:upgrade",
+      "description": "the cluster's Talos version (topf.yaml), the version of the tuppr plans and the talosctl pin move together (checks.py versions wants them equal); merging makes tuppr upgrade the nodes in the next maintenance window",
       "matchDepNames": ["siderolabs/talos", "talosctl"],
       "groupName": "talos",
       "automerge": false,
-      "prBodyNotes": ["After merging: `mise //talos:upgrade --dry-run`, then `mise //talos:upgrade`. Upgrade Talos before Kubernetes; a new Kubernetes minor needs a Talos release that supports it."]
+      "prBodyNotes": ["Merging starts the upgrade: tuppr (`infrastructure/configs/tuppr`) rolls it out node by node in the next window (Saturday/Sunday 10:00-16:00), the nas last. Watch with `kubectl get talosupgrade -w`. Afterwards `topf apply --dry-run` may show the installer image; if so `topf apply --mode=no-reboot`. Upgrade Talos before Kubernetes; a new Kubernetes minor needs a Talos release that supports it. Manual fallback: suspend the plans, then `mise //talos:upgrade`."]
     },
     {
-      "description": "the cluster's Kubernetes version (topf.yaml) and the kubectl pin move together; the cluster follows with mise //talos:upgrade-k8s",
-      "matchDepNames": ["kubernetes/kubernetes", "kubectl"],
+      "description": "the cluster's Kubernetes version (topf.yaml), the version of the tuppr plan, the kubectl pin and the kubectl hook image move together; merging makes tuppr upgrade Kubernetes once no Talos upgrade is queued",
+      "matchDepNames": ["kubernetes/kubernetes", "kubectl", "registry.k8s.io/kubectl"],
       "groupName": "kubernetes",
       "automerge": false,
-      "prBodyNotes": ["Merge after any pending Talos upgrade, and only if the running Talos supports this version. Then `mise //talos:upgrade-k8s --dry-run`, then `mise //talos:upgrade-k8s`."]
+      "prBodyNotes": ["Merging starts the upgrade: tuppr runs it in the next window (Saturday/Sunday 10:00-16:00), after any queued Talos upgrade, but only if the running Talos supports this version (the webhook checks). Watch with `kubectl get kubernetesupgrade -w`. Manual fallback: suspend the plan, then `mise //talos:upgrade-k8s`."]
     },
     {
       "description": "Vendored Gateway API CRDs: the PR only bumps the version line, so it must never automerge (keep this rule last: later rules win)",

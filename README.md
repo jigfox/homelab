@@ -54,6 +54,8 @@ python3 .github/scripts/checks.py vars | secrets | disclosures | versions
 ## Common tasks
 
 ```sh
+# upgrades run in the cluster (tuppr, weekend windows) once the Renovate PR is merged;
+# these are the manual fallback, suspend the tuppr CRs first
 mise //talos:upgrade [--dry-run]       # Talos upgrade, node by node, waits for Longhorn health
 mise //talos:upgrade-k8s [--dry-run]   # Kubernetes upgrade via talosctl upgrade-k8s
 mise //talos:schematic-ids             # image factory schematic IDs

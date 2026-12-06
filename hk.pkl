@@ -95,6 +95,9 @@ hooks {
       // Custom instead of the kubeconform builtin: this repo validates the
       // kustomize *output* (placeholders stand in for sops-backed variables),
       // not the tracked files. The cluster version comes from talos/topf.yaml.
+      // TalosUpgrade/KubernetesUpgrade are skipped: the catalog's schemas for
+      // tuppr predate hooks, maintenance windows and silences. The webhook
+      // validates them (kubectl apply --dry-run=server once tuppr runs).
       ["manifests"] = new Config.Step {
         profiles = List("slow")
         env {
@@ -106,6 +109,7 @@ hooks {
           trap 'rm -rf "$out"' EXIT
           .github/scripts/render.sh "$out"
           kubeconform -strict -ignore-missing-schemas -summary \\
+            -skip TalosUpgrade,KubernetesUpgrade \\
             -kubernetes-version "$(yq '.kubernetesVersion' talos/topf.yaml)" \\
             -schema-location default -schema-location "$CRD_SCHEMAS" \\
             "$out"/*.yaml

@@ -1,0 +1,111 @@
+# Node 1-4 (every node except the nas), one at a time: workers first, then the
+# control planes. The nas has its own plan (talos-nas.yaml) that runs after this
+# one. The target version is the same as talosVersion in talos/topf.yaml
+# (checks.py versions fails if they differ).
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: TalosUpgrade
+metadata:
+  name: cluster
+spec:
+  talos:
+    version: v1.14.7
+  nodeSelector:
+    matchExpressions:
+      - key: kubernetes.io/hostname
+        operator: NotIn
+        values: [nas]
+  # runs may start Saturday and Sunday 10:00-16:00; one in progress finishes
+  # its node and re-checks the window before the next
+  maintenance:
+    windows:
+      - start: "0 10 * * 6"
+        duration: 6h
+        timezone: Europe/Berlin
+      - start: "0 10 * * 0"
+        duration: 6h
+        timezone: Europe/Berlin
+  policy:
+    # talos/lib/rollout.sh NODE_TIMEOUT
+    timeout: 30m
+  # the same guards as talos/lib/rollout.sh (cluster_problems); the built-in
+  # gate already waits for Ready nodes, Talos services and etcd
+  healthChecks:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+      namespace: longhorn-system
+      description: attached Longhorn volumes healthy
+      expr: status.state != "attached" || status.robustness == "healthy"
+    - apiVersion: longhorn.io/v1beta2
+      kind: Engine
+      namespace: longhorn-system
+      description: no Longhorn replica rebuilding
+      expr: >-
+        (!has(status.rebuildStatus) || size(status.rebuildStatus) == 0) &&
+        (!has(status.replicaModeMap) || status.replicaModeMap.all(k, status.replicaModeMap[k] != "WO"))
+    - apiVersion: longhorn.io/v1beta2
+      kind: Node
+      namespace: longhorn-system
+      description: Longhorn nodes Ready
+      expr: status.conditions.filter(c, c.type == "Ready").all(c, c.status == "True")
+  # Longhorn reshuffles replicas after every reboot while replica-auto-balance
+  # is on: off for the run, back to the value of
+  # infrastructure/base/longhorn/release.yaml afterwards, then one descheduler
+  # pass (Kubernetes never moves pods back onto the node upgraded last). The
+  # hook Jobs have no resources field in the CRD, so Kyverno's require-resources
+  # reports them (Audit).
+  hooks:
+    pre:
+      - name: autobalance-off
+        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        serviceAccountName: tuppr-hooks
+        args:
+          - -n
+          - longhorn-system
+          - patch
+          - settings.longhorn.io
+          - replica-auto-balance
+          - --type=merge
+          - -p
+          - '{"value":"disabled"}'
+    post:
+      - name: autobalance-restore
+        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        serviceAccountName: tuppr-hooks
+        args:
+          - -n
+          - longhorn-system
+          - patch
+          - settings.longhorn.io
+          - replica-auto-balance
+          - --type=merge
+          - -p
+          - '{"value":"best-effort"}'
+      - name: descheduler-clear
+        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        serviceAccountName: tuppr-hooks
+        args:
+          - -n
+          - kube-system
+          - delete
+          - job
+          - descheduler-tuppr
+          - --ignore-not-found
+      - name: descheduler-run
+        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        serviceAccountName: tuppr-hooks
+        args:
+          - -n
+          - kube-system
+          - create
+          - job
+          - descheduler-tuppr
+          - --from=cronjob/descheduler
+  # expected noise of a node reboot (node and kubelet down, scrapes failing,
+  # pods and replicas short, etcd member away, one DNS server down); real
+  # failures page again after maxDuration
+  silences:
+    - matchers:
+        - name: alertname
+          matchType: =~
+          value: ^(KubeNodeNotReady|KubeNodeUnreachable|KubeNodeReadinessFlapping|KubeNodeEviction|KubeletDown|KubeletInstanceUnreachable|KubeAPIInstanceUnreachable|KubeControllerManagerInstanceUnreachable|KubeSchedulerInstanceUnreachable|TargetDown|ServiceDown|KubePodNotReady|KubeContainerWaiting|KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubeDaemonSetNotScheduled|KubeDaemonSetRolloutStuck|KubePdbNotEnoughHealthyPods|etcdMembersDown|etcdInsufficientMembers|etcdHighNumberOfLeaderChanges|TooManyRestarts|TechnitiumDNSDown|NodeClockNotSynchronising|UncleanShutdown)$
+      maxDuration: 8h
