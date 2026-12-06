@@ -10,9 +10,13 @@ metadata:
 spec:
   endpointSelector: {}
   ingress:
-    # admission webhooks, called by the kube-apiserver
+    # admission webhooks, called by the kube-apiserver; it runs in the host
+    # network of the control planes and arrives as host or remote-node (from
+    # the node's cilium_host address), not as the kube-apiserver entity
     - fromEntities:
         - kube-apiserver
+        - host
+        - remote-node
       toPorts:
         - ports:
             - port: "9443"

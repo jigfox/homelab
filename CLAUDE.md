@@ -397,7 +397,7 @@ only; the upgrade no longer calls them.
   `talos/control-plane/04-talos-api-access.yaml`, control planes only; roll that
   patch out with `topf apply` **before** `infra-tuppr`). The chart's health check
   ClusterRole is narrowed to Longhorn (the default reads every Secret). Network
-  policy: webhook 9443 from `kube-apiserver`, metrics 8081 from `monitoring`
+  policy: webhook 9443 from `kube-apiserver`, `host` and `remote-node` (the apiserver arrives as remote-node), metrics 8081 from `monitoring`
   (ServiceMonitor, VMRule and the Grafana dashboard from the chart, the dashboard
   ConfigMap in `monitoring`). Steering: `kubectl get talosupgrade,kubernetesupgrade -w`;
   suspend with `kubectl annotate <kind> <name> tuppr.home-operations.com/suspend=true`
