@@ -1,8 +1,15 @@
-# Lets pods in etcd-backup take etcd snapshots through the Talos API (the
-# CronJob in infrastructure/base/etcd-backup). Nothing else gets a role.
+# Lets pods in the listed namespaces get a Talos API credential through a
+# talos.dev ServiceAccount: etcd-backup (the CronJob in
+# infrastructure/base/etcd-backup, os:etcd:backup) and tuppr (the upgrade
+# controller in infrastructure/base/tuppr, os:admin). Roles and namespaces are
+# a cross product, so etcd-backup could also request os:admin; what keeps it at
+# os:etcd:backup is its ServiceAccount spec in git. Only one such document is
+# allowed per node, hence both here.
 apiVersion: v1alpha1
 kind: KubeTalosAPIAccessConfig
 allowedRoles:
   - os:etcd:backup
+  - os:admin
 allowedKubernetesNamespaces:
   - etcd-backup
+  - tuppr
