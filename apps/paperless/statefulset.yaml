@@ -231,7 +231,7 @@ spec:
                 secretKeyRef:
                   name: paperless-secrets
                   key: LITESTREAM_SECRET_ACCESS_KEY
-          image: litestream/litestream:0.5.18
+          image: litestream/litestream:0.5.19
           name: litestream
           ports:
             - containerPort: 9090
@@ -456,7 +456,7 @@ spec:
                 secretKeyRef:
                   name: paperless-secrets
                   key: LITESTREAM_SECRET_ACCESS_KEY
-          image: litestream/litestream:0.5.18
+          image: litestream/litestream:0.5.19
           name: init-litestream
           volumeMounts:
             - mountPath: /usr/src/paperless/data
