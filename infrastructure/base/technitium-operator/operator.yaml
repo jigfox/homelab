@@ -19,8 +19,8 @@ spec:
   images:
     - name: controller
       newName: ghcr.io/jigfox/technitium-operator
-      newTag: 0.1.0
-      digest: sha256:f5a11743a2257b33839d36b82a134d587aec0be081553b3cbce9648a7d6b1052
+      newTag: 0.1.3
+      digest: sha256:6b4c24d58dab9f74c9db1af2afded7d700ad4d43d2cc20cb3d83b799895441c8
   patches:
     # the namespace is ours (namespace.yaml)
     - target:
