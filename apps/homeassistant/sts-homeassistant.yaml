@@ -208,7 +208,7 @@ spec:
         - command:
             - sh
             - /config/install-hacs.sh
-          image: alpine:3.24.4
+          image: alpine:3.25.0
           imagePullPolicy: Always
           name: install-hacs
           volumeMounts:
