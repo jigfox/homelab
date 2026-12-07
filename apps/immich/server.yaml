@@ -36,7 +36,7 @@ spec:
       initContainers:
         # fills an empty library from the latest snapshot of RESTIC_HOST
         - name: restic-restore
-          image: ghcr.io/jigfox/restic-sidecar:4.0.0@sha256:9cf7c575d25ff67d45b6ca8353b67e06e009773cea61937323c46b8651cc2ca7
+          image: ghcr.io/jigfox/restic-sidecar:4.0.1@sha256:219eb66d88b8d3f287f2225e4865559380e3fb7f946e1ee24aaf8aae2ec2c46b
           imagePullPolicy: Always
           env:
             - name: RESTIC_DATA_DIR
@@ -189,7 +189,7 @@ spec:
               mountPath: /config
               readOnly: true
         - name: restic
-          image: ghcr.io/jigfox/restic-sidecar:4.0.0@sha256:9cf7c575d25ff67d45b6ca8353b67e06e009773cea61937323c46b8651cc2ca7
+          image: ghcr.io/jigfox/restic-sidecar:4.0.1@sha256:219eb66d88b8d3f287f2225e4865559380e3fb7f946e1ee24aaf8aae2ec2c46b
           imagePullPolicy: Always
           env:
             - name: RESTIC_DATA_DIR
