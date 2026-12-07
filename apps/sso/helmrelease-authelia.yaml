@@ -179,6 +179,13 @@ spec:
                     - group:opengym
                     - group:cluster-admin
                   policy: two_factor
+            audiobookshelf:
+              default_policy: deny
+              rules:
+                - subject:
+                    - group:audiobookshelf
+                    - group:cluster-admin
+                  policy: two_factor
             cluster-admin:
               default_policy: deny
               rules:
@@ -261,6 +268,23 @@ spec:
               userinfo_signed_response_alg: none
               token_endpoint_auth_method: client_secret_basic
               client_name: openGym
+            - client_id: audiobookshelf
+              client_secret:
+                path: /secrets/authelia-secrets/OIDC_CLIENT_SECRET_AUDIOBOOKSHELF
+              redirect_uris:
+                - https://audiobookshelf.${GATEWAY_DOMAIN}/auth/openid/callback
+                - https://audiobookshelf.${GATEWAY_DOMAIN}/auth/openid/mobile-redirect
+              public: false
+              authorization_policy: audiobookshelf
+              require_pkce: true
+              consent_mode: implicit
+              pkce_challenge_method: S256
+              scopes: [openid, email, profile, groups]
+              response_types: [code]
+              grant_types: [authorization_code]
+              userinfo_signed_response_alg: none
+              token_endpoint_auth_method: client_secret_basic
+              client_name: Audiobookshelf
             - client_id: paperless
               redirect_uris:
                 - https://paperless.${GATEWAY_DOMAIN}/accounts/oidc/authelia/login/callback/

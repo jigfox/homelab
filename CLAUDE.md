@@ -442,7 +442,7 @@ only; the upgrade no longer calls them.
 - **SQLite apps run a litestream sidecar** replicating to Wasabi S3 — the pattern
   to copy is `apps/mealie` or `apps/sso`. Pods carry `litestream: "true"` so the
   shared PodMonitor scrapes them. Restic backups of all apps (homeassistant,
-  matter, node-red, knx-editor, paperless, scrypted, mealie, immich, opengym) go to one shared
+  matter, node-red, knx-editor, paperless, scrypted, mealie, immich, opengym, audiobookshelf) go to one shared
   repo, monitored by a single `restic-exporter` in `monitoring` (no per-app
   exporter sidecars). Each runs `ghcr.io/jigfox/restic-sidecar` (source:
   `github.com/jigfox/restic-sidecar`) as a backup sidecar plus a
@@ -655,6 +655,31 @@ only; the upgrade no longer calls them.
   `opengym.${GATEWAY_DOMAIN}`). The Technitium zone (catalog member, TSIG key,
   update and transfer ACL, `overrideCatalogZoneTransfer`) is set up by hand, not in
   git. The lldap group `opengym` is an `LLDAPGroup` in `infrastructure/configs/lldap-groups/`.
+- **Audiobookshelf** (`apps/audiobookshelf`, `audiobookshelf.${GATEWAY_DOMAIN}`, LAN/VPN
+  only: the Gateway `cilium`, no public route): one StatefulSet pod (image pinned
+  by tag and digest, uid/gid 1000, `/healthcheck`), `config` (1Gi, SQLite) and
+  `metadata` (10Gi, covers, ABS's own DB backups) on `longhorn`, and the library
+  as the plain PVC `audiobookshelf-library` on `nas-nfs` (RWX, 500Gi not enforced;
+  the first consumer of that class: csi-driver-nfs has `fsGroupPolicy: File`, so
+  kubelet applies the pod's fsGroup, and the initContainer `library-dirs` creates
+  `/library/{audiobooks,kids,podcasts}`). One restic sidecar covers all three
+  volumes, mounted under `/data/{config,metadata,library}` (host `audiobookshelf`,
+  minute 20, check Tuesdays 05:30; `metadata/cache` and `metadata/logs`
+  excluded in `configmap-restic.yaml`; the restore marker sits on the config
+  volume via `RESTIC_DATA_DIR=/data/config`). Login is OIDC (Authelia client
+  `audiobookshelf`, policy `audiobookshelf`: LDAP groups `audiobookshelf` and
+  `cluster-admin`; hash `OIDC_CLIENT_SECRET_AUDIOBOOKSHELF` in `authelia-secrets`,
+  the plaintext only as recovery copy `OIDC_CLIENT_SECRET` in
+  `audiobookshelf-secrets`). **The OIDC settings live in ABS's database, set by
+  hand** (Settings -> Authentication): issuer `https://sso.${GATEWAY_DOMAIN}`,
+  client id `audiobookshelf`, the secret, auto register **off**, match existing
+  users by email, mobile redirect URI `audiobookshelf://oauth`; disable password
+  login afterwards (first-run wizard creates the root admin). Kids: every user is
+  created in ABS first (kids: library `Kids` only, explicit content off, no
+  download/delete/upload/edit) and is linked on the first SSO login by email, so
+  nobody is auto-registered with access to every library; the lldap users go in
+  `jigfox/homelab-users` with the group `audiobookshelf` (an `LLDAPGroup` in
+  `infrastructure/configs/lldap-groups/`). Homepage has a link only, no widget.
 - **Paperless amounts** (`apps/paperless/amount-extractor.yaml`): the custom fields
   `Rechnungsbetrag` (gross total) and `§35a Arbeitskosten` (labour, machine and
   travel costs incl. VAT) are attached empty by Paperless workflows (type
@@ -672,7 +697,7 @@ only; the upgrade no longer calls them.
   text next to the policies) names an `authorization_policy` from
   `identity_providers.oidc.authorization_policies` in
   `apps/sso/helmrelease-authelia.yaml`, which admits only its groups
-  (`mealie`/`mealie-admins`, `paperless`, `knx`, `immich`, `opengym` (also admits `cluster-admin`); Grafana, Technitium and
+  (`mealie`/`mealie-admins`, `paperless`, `knx`, `immich`, `opengym` and `audiobookshelf` (both also admit `cluster-admin`); Grafana, Technitium and
   Headlamp `cluster-admin`), and the ExternalAuth `access_control` rules only
   `cluster-admin`. A new user without groups can log in to the Authelia portal
   but nothing else. A new client gets its own policy and LDAP group (create it

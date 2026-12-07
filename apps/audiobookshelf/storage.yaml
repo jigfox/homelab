@@ -1,0 +1,15 @@
+# Library on the nas RAID5 over NFS (RWX, Retain: the audio files outlive the
+# PVC). The nas-nfs size is not enforced. kubelet applies the pod's fsGroup
+# (csi-driver-nfs CSIDriver fsGroupPolicy File).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audiobookshelf-library
+  namespace: audiobookshelf
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nas-nfs
+  resources:
+    requests:
+      storage: 500Gi

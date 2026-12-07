@@ -28,6 +28,14 @@ spec:
 apiVersion: lldap.jigfox.github.io/v1alpha1
 kind: LLDAPGroup
 metadata:
+  name: audiobookshelf
+  namespace: lldap
+spec:
+  displayName: audiobookshelf
+---
+apiVersion: lldap.jigfox.github.io/v1alpha1
+kind: LLDAPGroup
+metadata:
   name: knx
   namespace: lldap
 spec:

@@ -1,0 +1,258 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: audiobookshelf
+  namespace: audiobookshelf
+  labels:
+    app: audiobookshelf
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: audiobookshelf
+  serviceName: audiobookshelf
+  template:
+    metadata:
+      labels:
+        app: audiobookshelf
+    spec:
+      containers:
+        - name: audiobookshelf
+          image: ghcr.io/advplyr/audiobookshelf:2.38.0@sha256:60064c23f32fd9099fd39e82c5132c51701d1221135bbca04cd099b589e1edc3
+          env:
+            - name: PORT
+              value: "13378"
+            - name: CONFIG_PATH
+              value: /config
+            - name: METADATA_PATH
+              value: /metadata
+          ports:
+            - containerPort: 13378
+              name: http
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /healthcheck
+              port: 13378
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 13378
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /healthcheck
+              port: 13378
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: metadata
+              mountPath: /metadata
+            - name: library
+              mountPath: /library
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsUser: 1000
+            runAsGroup: 1000
+        - name: restic
+          image: ghcr.io/jigfox/restic-sidecar:4.0.0@sha256:9cf7c575d25ff67d45b6ca8353b67e06e009773cea61937323c46b8651cc2ca7
+          imagePullPolicy: Always
+          env:
+            - name: RESTIC_DATA_DIR
+              # the restore marker lives on the config volume (a /data/config
+              # file), /data itself is no volume
+              value: /data/config
+            - name: BACKUP_SOURCE
+              value: /data
+            - name: RESTIC_REPOSITORY
+              value: s3:https://s3.eu-central-2.wasabisys.com/backup.${GATEWAY_DOMAIN}/restic
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+            # without it the image falls back to its public default password
+            - name: RESTIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-secrets
+                  key: RESTIC_PASSWORD
+            - name: RESTIC_BACKUP_OPTIONS
+              value: --retry-lock 30m --exclude-file /etc/restic-ignore.txt
+            - name: RESTIC_INSTANT_BACKUP
+              value: "0"
+            - name: RESTIC_HOST
+              value: audiobookshelf
+            # the sidecars share one repository: backups start 8 minutes apart and
+            # each checks it on its own weekday, so exclusive locks rarely collide
+            - name: BACKUP_CRON
+              value: 20 * * * *
+            - name: CHECK_CRON
+              value: 30 5 * * 2
+            # all sidecars share one repository; forget needs it exclusively, so wait
+            # for the other pods' backups instead of failing
+            - name: RESTIC_FORGET_ARGS
+              value: --retry-lock 10m --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 4 --keep-yearly 3
+          volumeMounts:
+            - name: config
+              mountPath: /data/config
+            - name: metadata
+              mountPath: /data/metadata
+            - name: library
+              mountPath: /data/library
+            - name: restic-config
+              mountPath: /etc/restic-ignore.txt
+              subPath: restic-ignore.txt
+          resources:
+            requests:
+              cpu: 10m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsUser: 1000
+            runAsGroup: 1000
+      initContainers:
+        # fills empty volumes from the latest snapshot of RESTIC_HOST
+        - name: restic-restore
+          image: ghcr.io/jigfox/restic-sidecar:4.0.0@sha256:9cf7c575d25ff67d45b6ca8353b67e06e009773cea61937323c46b8651cc2ca7
+          imagePullPolicy: Always
+          env:
+            - name: RESTIC_DATA_DIR
+              # the restore marker lives on the config volume (a /data/config
+              # file), /data itself is no volume
+              value: /data/config
+            - name: BACKUP_SOURCE
+              value: /data
+            - name: RESTIC_REPOSITORY
+              value: s3:https://s3.eu-central-2.wasabisys.com/backup.${GATEWAY_DOMAIN}/restic
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-secrets
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-secrets
+                  key: AWS_SECRET_ACCESS_KEY
+            # without it the image falls back to its public default password
+            - name: RESTIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: audiobookshelf-secrets
+                  key: RESTIC_PASSWORD
+            - name: RESTIC_BACKUP_OPTIONS
+              value: --retry-lock 30m --exclude-file /etc/restic-ignore.txt
+            - name: RESTIC_RESTORE
+              value: "1"
+            - name: RESTIC_HOST
+              value: audiobookshelf
+          volumeMounts:
+            - name: config
+              mountPath: /data/config
+            - name: metadata
+              mountPath: /data/metadata
+            - name: library
+              mountPath: /data/library
+            - name: restic-config
+              mountPath: /etc/restic-ignore.txt
+              subPath: restic-ignore.txt
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsUser: 1000
+            runAsGroup: 1000
+        # the library folders the UI cannot create itself (fsGroup makes the NFS
+        # volume's root group-writable)
+        - name: library-dirs
+          image: ghcr.io/jigfox/restic-sidecar:4.0.0@sha256:9cf7c575d25ff67d45b6ca8353b67e06e009773cea61937323c46b8651cc2ca7
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - mkdir -p /library/audiobooks /library/kids /library/podcasts
+          volumeMounts:
+            - name: library
+              mountPath: /library
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsUser: 1000
+            runAsGroup: 1000
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      volumes:
+        - name: library
+          persistentVolumeClaim:
+            claimName: audiobookshelf-library
+        - name: restic-config
+          configMap:
+            name: audiobookshelf-restic-config
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: config
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 1Gi
+        volumeMode: Filesystem
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: metadata
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 10Gi
+        volumeMode: Filesystem

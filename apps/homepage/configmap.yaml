@@ -194,6 +194,12 @@ data:
           namespace: doko
           app: doko
           podSelector: app.kubernetes.io/name=doko
+      - Audiobookshelf:
+          href: https://audiobookshelf.${GATEWAY_DOMAIN}
+          icon: audiobookshelf
+          namespace: audiobookshelf
+          app: audiobookshelf
+          podSelector: app=audiobookshelf
     - Monitoring:
       - Grafana:
           href: https://grafana.${GATEWAY_DOMAIN}

@@ -1,0 +1,13 @@
+# the cache is rebuilt by Audiobookshelf and the logs are not worth keeping;
+# everything else (SQLite config, covers, ABS's own DB backups, the library)
+# is backed up
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: audiobookshelf-restic-config
+  namespace: audiobookshelf
+data:
+  restic-ignore.txt: |
+    /data/metadata/cache
+    /data/metadata/logs
+    lost+found
