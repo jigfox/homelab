@@ -1,0 +1,23 @@
+# Metrics of the Flux controllers (reconcile errors and durations, the
+# gotk_reconcile_* series); feeds the Flux dashboards. flux-system's bootstrap
+# NetworkPolicy allow-scraping admits 8080 from every namespace.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMPodScrape
+metadata:
+  name: flux
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - flux-system
+  podMetricsEndpoints:
+    - port: http-prom
+  selector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - helm-controller
+          - kustomize-controller
+          - notification-controller
+          - source-controller

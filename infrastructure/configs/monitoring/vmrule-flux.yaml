@@ -1,0 +1,63 @@
+# Flux object state from kube-state-metrics' customResourceState config
+# (kube-state-metrics values in infrastructure/base/monitoring/release.yaml):
+# gotk_resource_info has one series per object with the labels
+# customresource_kind, exported_namespace, name, ready (True/False/Unknown) and
+# suspended. The rules copy exported_namespace to `namespace` so the mails
+# group per object namespace like every other alert (MetricsQL label_copy:
+# label_replace's "$1" would meet Flux's postBuild substitution).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: flux
+  namespace: monitoring
+spec:
+  groups:
+    - name: flux
+      rules:
+        # False = failed; Unknown = reconciling and never finishing. A suspended
+        # object keeps its last condition, so it only counts as suspended.
+        - alert: FluxResourceNotReady
+          expr: >-
+            label_copy(
+              max by (customresource_kind, exported_namespace, name, ready) (
+                gotk_resource_info{ready=~"False|Unknown", suspended!="true"}
+              ),
+              "exported_namespace", "namespace"
+            ) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Flux {{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} is not Ready ({{ $labels.ready }}).
+            description: >-
+              The cluster no longer follows git for everything that depends on it.
+              Check `flux get all -n {{ $labels.namespace }}` and
+              `kubectl -n {{ $labels.namespace }} describe {{ $labels.customresource_kind }} {{ $labels.name }}`
+              (an expired read token in Secret flux-system/flux-system shows as
+              "authentication required" on the GitRepository).
+        # suspending by hand (tuppr, longhorn-down, debugging) is fine for a while;
+        # warning, not info: info alerts are muted by InfoInhibitor unless a
+        # warning fires in the same namespace
+        - alert: FluxResourceSuspended
+          expr: >-
+            label_copy(
+              max by (customresource_kind, exported_namespace, name) (
+                gotk_resource_info{suspended="true"}
+              ),
+              "exported_namespace", "namespace"
+            ) > 0
+          for: 24h
+          labels:
+            severity: warning
+          annotations:
+            summary: Flux {{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} has been suspended for over 24 hours.
+            description: Resume it with `flux resume {{ $labels.customresource_kind | toLower }} -n {{ $labels.namespace }} {{ $labels.name }}` once the reason is gone, or move the suspend into git.
+        # without the metric the two alerts above can never fire
+        - alert: FluxResourceMetricsAbsent
+          expr: absent(gotk_resource_info{customresource_kind="GitRepository"})
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: kube-state-metrics reports no Flux objects.
+            description: gotk_resource_info is missing, so Flux alerting is blind. Check the kube-state-metrics logs (`kubectl -n monitoring logs deploy/vm-kube-state-metrics`) for customResourceState or RBAC errors.

@@ -563,6 +563,12 @@ only; the upgrade no longer calls them.
   vmui (`prometheus.`), vmalert and Alertmanager (`alerts.`) sit behind the
   gateway's Authelia ExternalAuth (`ui-routes.yaml`, `cluster-admin` only); keep
   the chart's own `route` blocks disabled.
+  Flux: kube-state-metrics exports every Flux object as `gotk_resource_info`
+  (`customResourceState` plus `rbac.extraRules` in its chart values, config from
+  `fluxcd/flux2-monitoring-example`); the VMRule `flux` alerts on objects not
+  Ready for 15m, suspended for 24h, or the metric missing, and the VMPodScrape
+  `flux` scrapes the controllers (`http-prom`) for the two Flux dashboards.
+  A new Flux kind (e.g. the image controllers) needs its entry in both.
 - **Technitium DNS** (`apps/technitium`, namespace `dns`) replaces AdGuard Home on
   the LAN: StatefulSet of two pods (anti-affinity, PDB), each with its own
   LoadBalancer Service (`technitium-dns-a`/`-b`, port 53, `externalTrafficPolicy:

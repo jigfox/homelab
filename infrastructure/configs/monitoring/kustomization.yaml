@@ -4,6 +4,7 @@ resources:
   - ./vmpodscrape-litestream.yaml
   - ./vmpodscrape-cnpg.yaml
   - ./vmpodscrape-immich.yaml
+  - ./vmpodscrape-flux.yaml
   - ./vmservicescrape-longhorn.yaml
   - ./vmservicescrape-restic.yaml
   - ./vmprobe-technitium.yaml
@@ -11,6 +12,7 @@ resources:
   - ./vmrule-client-cert.yaml
   - ./vmrule-dns.yaml
   - ./vmrule-evcc.yaml
+  - ./vmrule-flux.yaml
   - ./vmrule-homeassistant.yaml
   - ./vmrule-oom.yaml
   - ./vmrule-sso-origin.yaml
