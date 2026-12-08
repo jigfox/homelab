@@ -417,7 +417,8 @@ spec:
           cpu: 10m
           memory: 88Mi
         limits:
-          memory: 128Mi
+          # 128Mi was OOMKilled at start once the Flux CR informers were added
+          memory: 256Mi
       # every Flux object as gotk_resource_info{ready,suspended,...} for the
       # VMRule `flux` (config from fluxcd/flux2-monitoring-example, without the
       # image kinds, whose controllers are not installed); the builtin
