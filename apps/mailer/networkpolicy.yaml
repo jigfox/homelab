@@ -9,7 +9,8 @@ metadata:
 spec:
   endpointSelector: {}
   ingress:
-    # authelia, paperless and alertmanager; the relay is open to anyone who reaches it
+    # authelia, paperless, alertmanager and audiobookshelf (send to e-reader);
+    # the relay is open to anyone who reaches it
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: sso
@@ -17,6 +18,8 @@ spec:
             k8s:io.kubernetes.pod.namespace: paperless
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: monitoring
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: audiobookshelf
       toPorts:
         - ports:
             - port: "25"
