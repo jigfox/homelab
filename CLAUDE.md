@@ -677,12 +677,19 @@ only; the upgrade no longer calls them.
   `cluster-admin`; hash `OIDC_CLIENT_SECRET_AUDIOBOOKSHELF` in `authelia-secrets`,
   the plaintext only as recovery copy `OIDC_CLIENT_SECRET` in
   `audiobookshelf-secrets`). **The OIDC settings live in ABS's database, set by
-  hand** (Settings -> Authentication): issuer `https://sso.${GATEWAY_DOMAIN}`,
-  client id `audiobookshelf`, the secret, auto register **off**, match existing
-  users by email, mobile redirect URI `audiobookshelf://oauth`; disable password
-  login afterwards (first-run wizard creates the root admin). Kids: every user is
-  created in ABS first (kids: library `Kids` only, explicit content off, no
-  download/delete/upload/edit) and is linked on the first SSO login by email, so
+  hand** (Settings -> Authentication): issuer `https://sso.${GATEWAY_DOMAIN}`
+  (Auto-populate fills the endpoints), client id `audiobookshelf`, the secret,
+  "Subfolder for Redirect URLs" **None** (the default `/audiobookshelf` breaks the
+  redirect URIs Authelia allows), no logout URL (Authelia has no
+  `end_session_endpoint`), auto register **off**, match existing users by
+  **username** (Authelia's `preferred_username`, i.e. the lldap username; no
+  emails needed), mobile redirect URIs `audiobookshelf://oauth` plus the one of
+  any third-party app (Plappa's is not documented: ABS logs it on a rejected
+  login); disable password login afterwards. The first-run wizard creates the
+  root admin under the lldap username, so SSO links to it. Kids: every user is
+  created in ABS first under their lldap username (kids: library `Kids` only,
+  explicit content off, no delete/upload/edit) and is linked on the first SSO
+  login, so
   nobody is auto-registered with access to every library; the lldap users go in
   `jigfox/homelab-users` with the group `audiobookshelf` (an `LLDAPGroup` in
   `infrastructure/configs/lldap-groups/`). Homepage has a link only, no widget.
