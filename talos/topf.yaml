@@ -1,7 +1,7 @@
 clusterName: homelab
 clusterEndpoint: ENC[AES256_GCM,data:HeydPjsxUL8BAqBZex0L9xRjz0ncAgN32lg=,iv:lfcPp3gSkJR4lOC/8bnjWTSlGnl2bzpPL5DkkEZNiRk=,tag:BWfEzlwewMzUqcP9FFqt8g==,type:str]
 talosVersion: 1.14.7
-kubernetesVersion: 1.37.3
+kubernetesVersion: 1.37.4
 schematicId: '@schematic-rk1.yaml'
 secretsPath: talsecret.sops.yaml
 data:

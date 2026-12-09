@@ -8,15 +8,11 @@ metadata:
   name: kubernetes
 spec:
   kubernetes:
-    version: v1.37.3
-  maintenance:
-    windows:
-      - start: "0 10 * * 6"
-        duration: 6h
-        timezone: Europe/Berlin
-      - start: "0 10 * * 0"
-        duration: 6h
-        timezone: Europe/Berlin
+    version: v1.37.4
+  # TEMPORARY: no maintenance windows, so 1.37.4 (control-plane security fixes)
+  # starts right after the push. Restore the windows (Saturday and Sunday
+  # 10:00, 6h, Europe/Berlin, as in talos-cluster.yaml) once it has completed,
+  # otherwise every later Renovate merge upgrades immediately.
   # as in talos-cluster.yaml (the control plane restarts one component at a time)
   healthChecks:
     - apiVersion: longhorn.io/v1beta2
