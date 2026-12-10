@@ -233,13 +233,15 @@
       "matchDepNames": ["siderolabs/talos", "talosctl"],
       "groupName": "talos",
       "automerge": false,
+      "minimumReleaseAge": "0 days",
       "prBodyNotes": ["Merging starts the upgrade: tuppr (`infrastructure/configs/tuppr`) rolls it out node by node in the next window (Saturday/Sunday 10:00-16:00), the nas last. Watch with `kubectl get talosupgrade -w`. Afterwards `topf apply --dry-run` may show the installer image; if so `topf apply --mode=no-reboot`. Upgrade Talos before Kubernetes; a new Kubernetes minor needs a Talos release that supports it. Manual fallback: suspend the plans, then `mise //talos:upgrade`."]
     },
     {
-      "description": "the cluster's Kubernetes version (topf.yaml), the version of the tuppr plan, the kubectl pin and the kubectl hook image move together; merging makes tuppr upgrade Kubernetes once no Talos upgrade is queued",
+      "description": "the cluster's Kubernetes version (topf.yaml), the version of the tuppr plan, the kubectl pin and the kubectl hook image move together; merging makes tuppr upgrade Kubernetes once no Talos upgrade is queued. No minimumReleaseAge (as for talos): it held the timestamped members (github-releases, mise) for 3 days while the timestamp-less registry.k8s.io/kubectl passed at once, so the group PR (#264, 1.37.4) arrived without topf.yaml; these PRs are reviewed anyway",
       "matchDepNames": ["kubernetes/kubernetes", "kubectl", "registry.k8s.io/kubectl"],
       "groupName": "kubernetes",
       "automerge": false,
+      "minimumReleaseAge": "0 days",
       "prBodyNotes": ["Merging starts the upgrade: tuppr runs it in the next window (Saturday/Sunday 10:00-16:00), after any queued Talos upgrade, but only if the running Talos supports this version (the webhook checks). Watch with `kubectl get kubernetesupgrade -w`. Manual fallback: suspend the plan, then `mise //talos:upgrade-k8s`."]
     },
     {
