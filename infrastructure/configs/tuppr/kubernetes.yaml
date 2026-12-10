@@ -24,9 +24,11 @@ spec:
       kind: Engine
       namespace: longhorn-system
       description: no Longhorn replica rebuilding
+      # a stopped engine (detached volume) has both fields as explicit null,
+      # which has() counts as present, so check for null before size()/all()
       expr: >-
-        (!has(status.rebuildStatus) || size(status.rebuildStatus) == 0) &&
-        (!has(status.replicaModeMap) || status.replicaModeMap.all(k, status.replicaModeMap[k] != "WO"))
+        (!has(status.rebuildStatus) || status.rebuildStatus == null || size(status.rebuildStatus) == 0) &&
+        (!has(status.replicaModeMap) || status.replicaModeMap == null || status.replicaModeMap.all(k, status.replicaModeMap[k] != "WO"))
     - apiVersion: longhorn.io/v1beta2
       kind: Node
       namespace: longhorn-system
