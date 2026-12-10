@@ -406,6 +406,18 @@ only; the upgrade no longer calls them.
   change `machine.install.image`, so afterwards `topf apply --dry-run` may show the
   installer image (and `mise //talos:reboot` refuses until it is applied): check
   after the first real upgrade and, if so, `topf apply --mode=no-reboot`.
+  Urgent Kubernetes patch outside the window: bump the version and drop the
+  `maintenance` block in the `KubernetesUpgrade` only, push, and restore the
+  windows in a follow-up commit once it is `Completed` (done for 1.37.4 on
+  2026-12-10). Touch no `TalosUpgrade` in the same push: a spec change resets
+  it to `Pending`, it wins "started first", and the Kubernetes run waits for it
+  until the next window. A Talos plan parked in `MaintenanceWindow` does not
+  block Kubernetes; a suspended one does (it still counts as queued). If it
+  happened anyway, suspending and then unsuspending the TalosUpgrades put them
+  back into `MaintenanceWindow` and released it (the KubernetesUpgrade
+  re-checks only every ~25 min). Health-check CEL on Longhorn objects must be
+  null-safe: a stopped engine carries `rebuildStatus`/`replicaModeMap` as
+  explicit `null`, which `has()` counts as present.
 - **Intel iGPU** (`infra-intel-igpu`, namespace `intel-igpu`): three
   HelmReleases, `nfd` (node-feature-discovery, worker on every node), then
   `intel-device-plugins-operator` (amd64 only, webhook certificate from a
