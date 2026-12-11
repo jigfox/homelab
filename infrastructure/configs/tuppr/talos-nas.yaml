@@ -62,7 +62,7 @@ spec:
   hooks:
     pre:
       - name: autobalance-off
-        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        image: registry.k8s.io/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
         serviceAccountName: tuppr-hooks
         args:
           - -n
@@ -75,7 +75,7 @@ spec:
           - '{"value":"disabled"}'
     post:
       - name: autobalance-restore
-        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        image: registry.k8s.io/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
         serviceAccountName: tuppr-hooks
         args:
           - -n
@@ -87,7 +87,7 @@ spec:
           - -p
           - '{"value":"best-effort"}'
       - name: descheduler-clear
-        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        image: registry.k8s.io/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
         serviceAccountName: tuppr-hooks
         args:
           - -n
@@ -97,7 +97,7 @@ spec:
           - descheduler-tuppr
           - --ignore-not-found
       - name: descheduler-run
-        image: registry.k8s.io/kubectl:v1.37.3@sha256:82f06779a0dcd86225ffdb96c005418b9716093a39907a5ecf686d7a22e6b788
+        image: registry.k8s.io/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21
         serviceAccountName: tuppr-hooks
         args:
           - -n
