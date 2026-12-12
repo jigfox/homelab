@@ -10,24 +10,36 @@ spec:
     # run ends, which the Alertmanager route `upgrades` mails as "started" and
     # "finished". Failures have their own critical alerts from the tuppr chart
     # (TalosUpgradeFailed, KubernetesUpgradeFailed, TalosUpgradeNodeFailed).
-    # max_over_time bridges the scrape gap while tuppr upgrades the node its
-    # own controller runs on (it does that node first), so a run does not end
-    # and restart in the mails; it also delays the "finished" mail by 15m.
-    # HealthChecking counts as running: tuppr holds the upgrade turn in it.
-    # Severity notice: info alerts are muted by the InfoInhibitor rule.
+    # The alert flaps during a run (tuppr upgrades the node its own controller
+    # runs on first, and drains move VMSingle/vmalert); the route's 30m
+    # group_interval swallows that, so a mail goes out only if the state still
+    # differs at the next tick. HealthChecking counts as running: tuppr holds
+    # the upgrade turn in it. Severity notice: info alerts are muted by the
+    # InfoInhibitor rule.
+    # `versions` is an annotation, not a label: a changing label would make a
+    # new alert (and a second "started" mail). "from" is every version a node
+    # of the plan had in the last 12h except the target, so it still reads
+    # right in the "finished" mail.
     - name: upgrades
       rules:
         - alert: TalosUpgradeRunning
-          expr: max by (name) (max_over_time(tuppr_talos_upgrade_phase{phase=~"HealthChecking|PreHook|Draining|Upgrading|Rebooting|PostHook"}[15m])) == 1
+          expr: max by (name) (tuppr_talos_upgrade_phase{phase=~"HealthChecking|PreHook|Draining|Upgrading|Rebooting|PostHook"}) == 1
           labels:
             severity: notice
           annotations:
+            versions: >-
+              {{ range printf `count by (talos_version) (max_over_time(tuppr_node_info[12h]) * on(node) group_left() max by (node) (tuppr_node_target_version{kind="talos",upgrade_name="%s"})) unless on(talos_version) label_copy(max by (version) (tuppr_node_target_version{kind="talos",upgrade_name="%s"}), "version", "talos_version")` $labels.name $labels.name | query }}{{ .Labels.talos_version }} {{ end }}→
+              {{ range printf `max by (version) (tuppr_node_target_version{kind="talos",upgrade_name="%s"})` $labels.name | query }}{{ .Labels.version }}{{ end }}
             summary: Talos upgrade {{ $labels.name }} is running.
             description: TalosUpgrade {{ $labels.name }} is in an active phase. The resolved mail means the run has ended; if it failed, TalosUpgradeFailed fires as well. Follow it with `kubectl get talosupgrade {{ $labels.name }} -w`.
         - alert: KubernetesUpgradeRunning
-          expr: max by (name) (max_over_time(tuppr_kubernetes_upgrade_phase{phase=~"HealthChecking|Upgrading"}[15m])) == 1
+          expr: max by (name) (tuppr_kubernetes_upgrade_phase{phase=~"HealthChecking|Upgrading"}) == 1
           labels:
             severity: notice
           annotations:
+            # tuppr_kubernetesupgrade_info: kube-state-metrics customResourceState
+            versions: >-
+              {{ range printf `count by (kubernetes_version) (max_over_time(tuppr_node_info[12h])) unless on(kubernetes_version) label_copy(max by (target_version) (tuppr_kubernetesupgrade_info{name="%s"}), "target_version", "kubernetes_version")` $labels.name | query }}{{ .Labels.kubernetes_version }} {{ end }}→
+              {{ range printf `max by (target_version) (tuppr_kubernetesupgrade_info{name="%s"})` $labels.name | query }}{{ .Labels.target_version }}{{ end }}
             summary: Kubernetes upgrade {{ $labels.name }} is running.
             description: KubernetesUpgrade {{ $labels.name }} is in an active phase. The resolved mail means the run has ended; if it failed, KubernetesUpgradeFailed fires as well. Follow it with `kubectl get kubernetesupgrade {{ $labels.name }} -w`.
