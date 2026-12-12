@@ -155,6 +155,16 @@ spec:
               matchers:
                 - alertname = "WallboxOCPPDisconnected"
               continue: true
+            # Start/end notice of tuppr runs (VMRule `upgrades`): one mail
+            # when a plan starts, the resolved one when it ends; no repeats in
+            # between, a run takes hours.
+            - receiver: upgrades
+              matchers:
+                - alertname =~ "TalosUpgradeRunning|KubernetesUpgradeRunning"
+              group_by:
+                - alertname
+                - name
+              repeat_interval: 24h
             # InfoInhibitor exists only to drive inhibition and is never meant
             # to notify; its built-in muting rule is not taking effect on
             # alertmanager 0.34, so route it to the null receiver explicitly.
@@ -207,6 +217,17 @@ spec:
                     {{ if eq .Status "firing" }}🚨:{{ .Alerts.Firing | len }}{{ else }}✅{{ end }}
                     {{ .GroupLabels.SortedPairs.Values | join " " }}
                     {{ if gt (len .CommonLabels) (len .GroupLabels) }}({{ with .CommonLabels.Remove .GroupLabels.Names }}{{ .Values | join " " }}{{ end }}){{ end }}
+          # e.g. "⏳ Talos upgrade cluster started" / "✅ Talos upgrade cluster finished"
+          - name: upgrades
+            email_configs:
+              - to: ${ALERT_EMAIL_TO}
+                require_tls: false
+                send_resolved: true
+                headers:
+                  Subject: >-
+                    {{ if eq .Status "firing" }}⏳{{ else }}✅{{ end }}
+                    {{ .CommonLabels.alertname | reReplaceAll "UpgradeRunning$" "" }} upgrade {{ .CommonLabels.name }}
+                    {{ if eq .Status "firing" }}started{{ else }}finished{{ end }}
     defaultRules:
       rules:
         # thresholds are hardcoded in the upstream rule; replaced by

@@ -399,7 +399,12 @@ only; the upgrade no longer calls them.
   ClusterRole is narrowed to Longhorn (the default reads every Secret). Network
   policy: webhook 9443 from `kube-apiserver`, `host` and `remote-node` (the apiserver arrives as remote-node), metrics 8081 from `monitoring`
   (ServiceMonitor, VMRule and the Grafana dashboard from the chart, the dashboard
-  ConfigMap in `monitoring`). Steering: `kubectl get talosupgrade,kubernetesupgrade -w`;
+  ConfigMap in `monitoring`). Every run mails "started" and "finished": the
+  VMRule `upgrades` (`TalosUpgradeRunning`/`KubernetesUpgradeRunning`, severity
+  `notice`, firing while a plan is in an active phase, HealthChecking included,
+  15m `max_over_time` against the scrape gap when tuppr upgrades its own node)
+  goes to the Alertmanager receiver `upgrades` (no repeats); failures are the
+  chart's critical alerts. Steering: `kubectl get talosupgrade,kubernetesupgrade -w`;
   suspend with `kubectl annotate <kind> <name> tuppr.home-operations.com/suspend=true`
   (remove with `suspend-`), retry a `Failed` run with
   `tuppr.home-operations.com/reset="$(date)"`. A Talos upgrade by tuppr does not

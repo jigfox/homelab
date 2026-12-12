@@ -16,3 +16,4 @@ resources:
   - ./vmrule-homeassistant.yaml
   - ./vmrule-oom.yaml
   - ./vmrule-sso-origin.yaml
+  - ./vmrule-upgrades.yaml

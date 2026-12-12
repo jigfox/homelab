@@ -1,0 +1,33 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: upgrades
+  namespace: monitoring
+spec:
+  groups:
+    # Start/end notice of every tuppr run (TalosUpgrade and KubernetesUpgrade):
+    # the alert fires when a plan enters an active phase and resolves when the
+    # run ends, which the Alertmanager route `upgrades` mails as "started" and
+    # "finished". Failures have their own critical alerts from the tuppr chart
+    # (TalosUpgradeFailed, KubernetesUpgradeFailed, TalosUpgradeNodeFailed).
+    # max_over_time bridges the scrape gap while tuppr upgrades the node its
+    # own controller runs on (it does that node first), so a run does not end
+    # and restart in the mails; it also delays the "finished" mail by 15m.
+    # HealthChecking counts as running: tuppr holds the upgrade turn in it.
+    # Severity notice: info alerts are muted by the InfoInhibitor rule.
+    - name: upgrades
+      rules:
+        - alert: TalosUpgradeRunning
+          expr: max by (name) (max_over_time(tuppr_talos_upgrade_phase{phase=~"HealthChecking|PreHook|Draining|Upgrading|Rebooting|PostHook"}[15m])) == 1
+          labels:
+            severity: notice
+          annotations:
+            summary: Talos upgrade {{ $labels.name }} is running.
+            description: TalosUpgrade {{ $labels.name }} is in an active phase. The resolved mail means the run has ended; if it failed, TalosUpgradeFailed fires as well. Follow it with `kubectl get talosupgrade {{ $labels.name }} -w`.
+        - alert: KubernetesUpgradeRunning
+          expr: max by (name) (max_over_time(tuppr_kubernetes_upgrade_phase{phase=~"HealthChecking|Upgrading"}[15m])) == 1
+          labels:
+            severity: notice
+          annotations:
+            summary: Kubernetes upgrade {{ $labels.name }} is running.
+            description: KubernetesUpgrade {{ $labels.name }} is in an active phase. The resolved mail means the run has ended; if it failed, KubernetesUpgradeFailed fires as well. Follow it with `kubectl get kubernetesupgrade {{ $labels.name }} -w`.
