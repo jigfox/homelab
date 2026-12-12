@@ -12,15 +12,20 @@ spec:
       - key: kubernetes.io/hostname
         operator: In
         values: [nas]
-  # runs may start Saturday and Sunday 10:00-16:00; one in progress finishes
-  # its node and re-checks the window before the next
+  # runs may start Saturday and Sunday 10:30-16:00, half an hour after the
+  # plan cluster's window opens, so cluster always claims the upgrade turn
+  # first: tuppr holds the turn while a plan is HealthChecking, and the gate
+  # below ("plan cluster completed") is a health check, so a nas run that
+  # claimed first waited for cluster forever while cluster waited for nas
+  # (2026-12-12). One in progress finishes its node and re-checks the window
+  # before the next.
   maintenance:
     windows:
-      - start: "0 10 * * 6"
-        duration: 6h
+      - start: "30 10 * * 6"
+        duration: 5h30m
         timezone: Europe/Berlin
-      - start: "0 10 * * 0"
-        duration: 6h
+      - start: "30 10 * * 0"
+        duration: 5h30m
         timezone: Europe/Berlin
   policy:
     # talos/lib/rollout.sh NODE_TIMEOUT

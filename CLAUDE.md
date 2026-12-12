@@ -375,7 +375,9 @@ only; the upgrade no longer calls them.
   The CRs in `infrastructure/configs/tuppr`: `TalosUpgrade` `cluster` (every node
   but the nas, workers first, then one control plane at a time), `TalosUpgrade`
   `nas` (runs only once `cluster` is `Completed` for the same generation, so the
-  nas is last) and the single `KubernetesUpgrade` `kubernetes` (tuppr starts it
+  nas is last; its windows open 30 min later, because that gate is a health
+  check and a nas run that claims the turn first deadlocks: both wait for each
+  other) and the single `KubernetesUpgrade` `kubernetes` (tuppr starts it
   only while no TalosUpgrade is queued or running, so Talos goes first even if
   both Renovate PRs merge). Their versions are `v`-prefixed copies of
   `talosVersion`/`kubernetesVersion` in `talos/topf.yaml`; merging the Renovate
@@ -409,7 +411,9 @@ only; the upgrade no longer calls them.
   targets from `tuppr_node_target_version` and the kube-state-metrics
   `customResourceState` metric `tuppr_kubernetesupgrade_info`). Steering: `kubectl get talosupgrade,kubernetesupgrade -w`;
   suspend with `kubectl annotate <kind> <name> tuppr.home-operations.com/suspend=true`
-  (remove with `suspend-`), retry a `Failed` run with
+  (remove with `suspend-`); Flux strips that annotation at the next reconcile of
+  `infra-tuppr-config`, so to keep a plan suspended run `flux suspend
+  kustomization infra-tuppr-config` first (resume afterwards). Retry a `Failed` run with
   `tuppr.home-operations.com/reset="$(date)"`. A Talos upgrade by tuppr does not
   change `machine.install.image`, so afterwards `topf apply --dry-run` may show the
   installer image (and `mise //talos:reboot` refuses until it is applied): check
