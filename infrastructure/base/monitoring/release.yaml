@@ -234,7 +234,7 @@ spec:
         cloudnative-pg:
           url: https://grafana.com/api/dashboards/20417/revisions/4/download
         litestream:
-          url: https://raw.githubusercontent.com/benbjohnson/litestream/v0.5.19/grafana/litestream-dashboard.json
+          url: https://raw.githubusercontent.com/benbjohnson/litestream/v0.5.20/grafana/litestream-dashboard.json
         # fluxcd/flux2-monitoring-example has no tags, hence the commit; cluster
         # needs gotk_resource_info (kube-state-metrics below), control-plane the
         # VMPodScrape flux
