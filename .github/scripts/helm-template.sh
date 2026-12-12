@@ -34,6 +34,12 @@ for f in "${files[@]}"; do
   yq -P 'select(.kind=="HelmRelease") | .spec.values' "$f" | subst > /tmp/vals.yaml
   if helm template "$name" "$ref" --version "$ver" --kube-version "$kube" -f /tmp/vals.yaml >/dev/null 2>/tmp/helm.err; then
     echo "  ok   $name -> $chart $ver ($src)"
+  # helm 4.3.3+ refuses a values schema whose $ref points at a URL (security
+  # fix, helm/helm#33046; authelia's chart does). Still render the templates,
+  # without schema validation, for that case only.
+  elif grep -q 'external schema \$ref resolution is not supported' /tmp/helm.err &&
+       helm template "$name" "$ref" --version "$ver" --kube-version "$kube" -f /tmp/vals.yaml --skip-schema-validation >/dev/null 2>/tmp/helm.err; then
+    echo "  ok   $name -> $chart $ver ($src) [schema not validated: external \$ref]"
   else
     echo "  FAIL $name -> $chart $ver ($src)"; sed 's/^/        /' /tmp/helm.err | head -5; rc=1
   fi
