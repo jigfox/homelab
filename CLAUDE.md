@@ -705,16 +705,24 @@ only; the upgrade no longer calls them.
   (Auto-populate fills the endpoints), client id `audiobookshelf`, the secret,
   "Subfolder for Redirect URLs" **None** (the default `/audiobookshelf` breaks the
   redirect URIs Authelia allows), no logout URL (Authelia has no
-  `end_session_endpoint`), auto register **off**, match existing users by
+  `end_session_endpoint`), auto register **on**, match existing users by
   **username** (Authelia's `preferred_username`, i.e. the lldap username; no
-  emails needed), mobile redirect URIs `audiobookshelf://oauth` plus the one of
+  emails needed), Advanced Permission Claim **`abs_permissions`**, group claim
+  empty, mobile redirect URIs `audiobookshelf://oauth` plus the one of
   any third-party app (Plappa's is not documented: ABS logs it on a rejected
   login); disable password login afterwards. The first-run wizard creates the
-  root admin under the lldap username, so SSO links to it. Kids: every user is
-  created in ABS first under their lldap username (kids: library `Kids` only,
-  explicit content off, no delete/upload/edit) and is linked on the first SSO
-  login, so
-  nobody is auto-registered with access to every library; the lldap users go in
+  root admin under the lldap username, so SSO links to it. Permissions come from
+  Authelia: the user attribute `abs_permissions` (CEL in
+  `apps/sso/helmrelease-authelia.yaml`, claims policy and scope of the same name)
+  is a JSON object ABS applies on every login of a non-admin user (root/admin are
+  skipped; a user without the claim is refused). The default is the kids'
+  profile (library `Kinder` only, by its library UUID in the expression, no
+  explicit content, no edit/upload/delete/e-reader, download allowed);
+  `cluster-admin` gets everything. So a user is auto-registered on the first SSO
+  login with at most the kids' rights, and rights set in the ABS UI are
+  overwritten at the next login. A new library for kids needs its UUID in the
+  list; an adult who is not `cluster-admin` needs a group and a branch in the
+  expression. The lldap users go in
   `jigfox/homelab-users` with the group `audiobookshelf` (an `LLDAPGroup` in
   `infrastructure/configs/lldap-groups/`). Homepage has a link only, no widget.
 - **Paperless amounts** (`apps/paperless/amount-extractor.yaml`): the custom fields

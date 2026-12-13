@@ -125,6 +125,24 @@ spec:
           # for everyone else (`groups` is the user's group list)
           immich_role:
             expression: '"cluster-admin" in groups ? "admin" : "user"'
+          # Audiobookshelf's Advanced Permission Claim (keys: User.permissionMapping
+          # in ABS). ABS ignores it for its root/admin users and refuses a login
+          # without it for everyone else, and reapplies it on every login. Default
+          # is the kids' profile (library Kinder only, no explicit content, no
+          # edit/upload/delete) so an auto-registered user never sees more;
+          # cluster-admin gets everything.
+          abs_permissions:
+            expression: >-
+              "cluster-admin" in groups
+              ? {"canDownload": true, "canUpload": true, "canDelete": true,
+                 "canUpdate": true, "canAccessExplicitContent": true,
+                 "canAccessAllLibraries": true, "canAccessAllTags": true,
+                 "canCreateEReader": true}
+              : {"canDownload": true, "canUpload": false, "canDelete": false,
+                 "canUpdate": false, "canAccessExplicitContent": false,
+                 "canAccessAllLibraries": false, "canAccessAllTags": true,
+                 "canCreateEReader": false,
+                 "allowedLibraries": ["c39e17bf-50da-475e-804c-66be33cd02e9"]}
       # forward auth via the gateway's ExternalAuth filter
       # (/api/authz/ext-authz/); OIDC clients use their own
       # authorization_policies below and are unaffected
@@ -200,6 +218,10 @@ spec:
               custom_claims:
                 immich_role:
                   attribute: immich_role
+            audiobookshelf:
+              custom_claims:
+                abs_permissions:
+                  attribute: abs_permissions
             # Technitium maps groups from the ID token; Authelia only puts
             # them into the userinfo response unless a policy says otherwise
             technitium:
@@ -226,6 +248,10 @@ spec:
             immich:
               claims:
                 - immich_role
+            # ABS requests its claim's name as a scope
+            abs_permissions:
+              claims:
+                - abs_permissions
           # the signing key is the only sensitive part of this block
           jwks:
             - algorithm: RS256
@@ -278,8 +304,9 @@ spec:
               authorization_policy: audiobookshelf
               require_pkce: true
               consent_mode: implicit
+              claims_policy: audiobookshelf
               pkce_challenge_method: S256
-              scopes: [openid, email, profile, groups]
+              scopes: [openid, email, profile, groups, abs_permissions]
               response_types: [code]
               grant_types: [authorization_code]
               userinfo_signed_response_alg: none
