@@ -130,19 +130,21 @@ spec:
           # without it for everyone else, and reapplies it on every login. Default
           # is the kids' profile (library Kinder only, no explicit content, no
           # edit/upload/delete) so an auto-registered user never sees more;
-          # cluster-admin gets everything.
+          # cluster-admin gets everything. Every line at the same indent: the
+          # folded scalar must not contain a newline, the chart's configMap
+          # template breaks on one.
           abs_permissions:
             expression: >-
               "cluster-admin" in groups
               ? {"canDownload": true, "canUpload": true, "canDelete": true,
-                 "canUpdate": true, "canAccessExplicitContent": true,
-                 "canAccessAllLibraries": true, "canAccessAllTags": true,
-                 "canCreateEReader": true}
+              "canUpdate": true, "canAccessExplicitContent": true,
+              "canAccessAllLibraries": true, "canAccessAllTags": true,
+              "canCreateEReader": true}
               : {"canDownload": true, "canUpload": false, "canDelete": false,
-                 "canUpdate": false, "canAccessExplicitContent": false,
-                 "canAccessAllLibraries": false, "canAccessAllTags": true,
-                 "canCreateEReader": false,
-                 "allowedLibraries": ["c39e17bf-50da-475e-804c-66be33cd02e9"]}
+              "canUpdate": false, "canAccessExplicitContent": false,
+              "canAccessAllLibraries": false, "canAccessAllTags": true,
+              "canCreateEReader": false,
+              "allowedLibraries": ["c39e17bf-50da-475e-804c-66be33cd02e9"]}
       # forward auth via the gateway's ExternalAuth filter
       # (/api/authz/ext-authz/); OIDC clients use their own
       # authorization_policies below and are unaffected
