@@ -99,9 +99,9 @@ spec:
           resources:
             requests:
               cpu: 10m
-              memory: 352Mi
+              memory: 768Mi
             limits:
-              memory: 352Mi
+              memory: 768Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
