@@ -708,9 +708,10 @@ only; the upgrade no longer calls them.
   `end_session_endpoint`), auto register **on**, match existing users by
   **username** (Authelia's `preferred_username`, i.e. the lldap username; no
   emails needed), Advanced Permission Claim **`abs_permissions`**, group claim
-  empty, mobile redirect URIs `audiobookshelf://oauth` plus the one of
-  any third-party app (Plappa's is not documented: ABS logs it on a rejected
-  login); disable password login afterwards. The first-run wizard creates the
+  empty, mobile redirect URIs `audiobookshelf://oauth` and `plappa://oauth`
+  (Plappa; other apps' URIs are in ABS's OIDC guide, a rejected one is logged
+  only at debug level; they go into ABS, not Authelia, which only sees ABS's
+  `/auth/openid/mobile-redirect`); disable password login afterwards. The first-run wizard creates the
   root admin under the lldap username, so SSO links to it. Permissions come from
   Authelia: the user attribute `abs_permissions` (CEL in
   `apps/sso/helmrelease-authelia.yaml`, claims policy and scope of the same name)
