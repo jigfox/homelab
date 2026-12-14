@@ -9,6 +9,7 @@ resources:
   - ./sts-homeassistant.yaml
   - ./sts-node-red.yaml
   - ./sts-matter.yaml
+  - ./sts-music-assistant.yaml
   - ./service.yaml
   - ./http-route.yaml
   - ./vmservicescrape.yaml

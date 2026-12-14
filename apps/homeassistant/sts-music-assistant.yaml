@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app: music-assistant
+  name: music-assistant
+  namespace: homeassistant
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: music-assistant
+  template:
+    metadata:
+      annotations:
+        k8s.v1.cni.cncf.io/networks: '[{"name":"macvlan-dhcp","namespace":"kube-system"}]'
+      labels:
+        app: music-assistant
+      name: music-assistant
+    spec:
+      containers:
+        - image: ghcr.io/music-assistant/server:2.10.16@sha256:438e425a7490754c6319e7fbacbbd409680922e22a10a991c6b4425101f9c3f6
+          name: music-assistant
+          ports:
+            - containerPort: 8095
+              name: http
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          volumeMounts:
+            - mountPath: /data
+              name: data
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+        - env:
+            - name: RESTIC_DATA_DIR
+              value: /data
+            - name: BACKUP_SOURCE
+              value: /data
+            - name: RESTIC_REPOSITORY
+              value: s3:https://s3.eu-central-2.wasabisys.com/backup.${GATEWAY_DOMAIN}/restic
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: homeassistant-secrets
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: homeassistant-secrets
+            # without it the image falls back to its public default password
+            - name: RESTIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: homeassistant-secrets
+                  key: RESTIC_PASSWORD
+            - name: RESTIC_INSTANT_BACKUP
+              value: "0"
+            - name: RESTIC_HOST
+              value: music-assistant
+            # the sidecars share one repository: backups start 8 minutes apart and
+            # each checks it on its own weekday, so exclusive locks rarely collide
+            - name: BACKUP_CRON
+              value: 44 * * * *
+            - name: CHECK_CRON
+              value: 30 5 * * 4
+            # all sidecars share one repository; forget needs it exclusively, so wait
+            # for the other pods' backups instead of failing
+            - name: RESTIC_BACKUP_OPTIONS
+              value: --retry-lock 30m
+            - name: RESTIC_FORGET_ARGS
+              value: --retry-lock 10m --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 4 --keep-yearly 3
+          image: ghcr.io/jigfox/restic-sidecar:4.0.1@sha256:219eb66d88b8d3f287f2225e4865559380e3fb7f946e1ee24aaf8aae2ec2c46b
+          imagePullPolicy: Always
+          name: restic
+          volumeMounts:
+            - mountPath: /data
+              name: data
+          resources:
+            requests:
+              cpu: 10m
+              memory: 192Mi
+            limits:
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      initContainers:
+        - env:
+            - name: RESTIC_DATA_DIR
+              value: /data
+            - name: BACKUP_SOURCE
+              value: /data
+            - name: RESTIC_REPOSITORY
+              value: s3:https://s3.eu-central-2.wasabisys.com/backup.${GATEWAY_DOMAIN}/restic
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: homeassistant-secrets
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: homeassistant-secrets
+            # without it the image falls back to its public default password
+            - name: RESTIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: homeassistant-secrets
+                  key: RESTIC_PASSWORD
+            - name: RESTIC_BACKUP_OPTIONS
+              value: --retry-lock 30m
+            - name: RESTIC_RESTORE
+              value: "1"
+            - name: RESTIC_HOST
+              value: music-assistant
+            - name: RESTIC_RESTORE_OPTIONS
+              value: --exclude-xattr security.selinux
+          image: ghcr.io/jigfox/restic-sidecar:4.0.1@sha256:219eb66d88b8d3f287f2225e4865559380e3fb7f946e1ee24aaf8aae2ec2c46b
+          imagePullPolicy: Always
+          name: restic-restore
+          volumeMounts:
+            - mountPath: /data
+              name: data
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: music-assistant
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault

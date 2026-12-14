@@ -466,7 +466,7 @@ only; the upgrade no longer calls them.
 - **SQLite apps run a litestream sidecar** replicating to Wasabi S3 — the pattern
   to copy is `apps/mealie` or `apps/sso`. Pods carry `litestream: "true"` so the
   shared PodMonitor scrapes them. Restic backups of all apps (homeassistant,
-  matter, node-red, knx-editor, paperless, scrypted, mealie, immich, opengym, audiobookshelf) go to one shared
+  matter, node-red, knx-editor, paperless, scrypted, mealie, immich, opengym, audiobookshelf, music-assistant) go to one shared
   repo, monitored by a single `restic-exporter` in `monitoring` (no per-app
   exporter sidecars). Each runs `ghcr.io/jigfox/restic-sidecar` (source:
   `github.com/jigfox/restic-sidecar`) as a backup sidecar plus a
@@ -726,6 +726,20 @@ only; the upgrade no longer calls them.
   expression. The lldap users go in
   `jigfox/homelab-users` with the group `audiobookshelf` (an `LLDAPGroup` in
   `infrastructure/configs/lldap-groups/`). Homepage has a link only, no widget.
+- **Music Assistant** (`apps/homeassistant`, `music.${GATEWAY_DOMAIN}`): StatefulSet
+  `music-assistant` in the `homeassistant` namespace, plays Audiobookshelf audiobooks to
+  AirPlay speakers (Sonos and HomePods, both through the AirPlay provider only, because
+  they are grouped together; the HomePods need Home app -> Speakers & TV -> access
+  "Anyone on the same network"). Like matter it has the `macvlan-dhcp` LAN interface, so
+  it discovers the speakers by mDNS and pushes the audio to them. PVC `music-assistant`
+  (`longhorn`, 5Gi) on `/data` plus restic sidecar (host `music-assistant`, minute 44,
+  check Thursdays 05:30). The route is behind the gateway's Authelia ExternalAuth
+  (`cluster-admin`, domain rule in `apps/sso`); MA has its own login, no SSO. The ABS
+  provider (`http://audiobookshelf.audiobookshelf`, the network policy there allows
+  `homeassistant`) logs in with an ABS API key of the local ABS user `kids-box` (library
+  Kinder only), so ABS password login stays off; all NFC cards share that user's
+  progress. Home Assistant's integration URL is `http://music-assistant:8095`. Providers,
+  players and the admin user live in MA's `/data`, not in git.
 - **Paperless amounts** (`apps/paperless/amount-extractor.yaml`): the custom fields
   `Rechnungsbetrag` (gross total) and `§35a Arbeitskosten` (labour, machine and
   travel costs incl. VAT) are attached empty by Paperless workflows (type

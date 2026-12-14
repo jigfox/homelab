@@ -9,7 +9,7 @@ metadata:
 spec:
   endpointSelector: {}
   ingress:
-    # node-red and matter to Home Assistant and back
+    # node-red, matter and music-assistant to Home Assistant and back
     - fromEndpoints:
         - {}
     - fromEntities:
@@ -19,6 +19,8 @@ spec:
             - port: "8123"
               protocol: TCP
             - port: "1880"
+              protocol: TCP
+            - port: "8095"
               protocol: TCP
     # Home Assistant's /api/prometheus and litestream
     - fromEndpoints:

@@ -15,3 +15,11 @@ spec:
         - ports:
             - port: "13378"
               protocol: TCP
+    # Music Assistant (homeassistant) reads the library and streams audio
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homeassistant
+      toPorts:
+        - ports:
+            - port: "13378"
+              protocol: TCP

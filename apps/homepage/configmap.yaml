@@ -200,6 +200,12 @@ data:
           namespace: audiobookshelf
           app: audiobookshelf
           podSelector: app=audiobookshelf
+      - Music Assistant:
+          href: https://music.${GATEWAY_DOMAIN}
+          icon: music-assistant
+          namespace: homeassistant
+          app: music-assistant
+          podSelector: app=music-assistant
     - Monitoring:
       - Grafana:
           href: https://grafana.${GATEWAY_DOMAIN}
