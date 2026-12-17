@@ -81,7 +81,7 @@ spec:
               memory: 512Mi
         # renders the config: template from the ConfigMap plus the OAuth secret
         - name: config
-          image: ghcr.io/immich-app/immich-server:v3.4.2
+          image: ghcr.io/immich-app/immich-server:v3.4.3
           command:
             - node
             - -e
@@ -112,7 +112,7 @@ spec:
             allowPrivilegeEscalation: false
       containers:
         - name: server
-          image: ghcr.io/immich-app/immich-server:v3.4.2
+          image: ghcr.io/immich-app/immich-server:v3.4.3
           env:
             - name: IMMICH_CONFIG_FILE
               value: /config/immich.json
