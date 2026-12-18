@@ -234,15 +234,16 @@
       "groupName": "talos",
       "automerge": false,
       "minimumReleaseAge": "0 days",
-      "prBodyNotes": ["Merging starts the upgrade: tuppr (`infrastructure/configs/tuppr`) rolls it out node by node in the next window (Saturday/Sunday 10:00-16:00), the nas last. Watch with `kubectl get talosupgrade -w`. Afterwards `topf apply --dry-run` may show the installer image; if so `topf apply --mode=no-reboot`. Upgrade Talos before Kubernetes; a new Kubernetes minor needs a Talos release that supports it. Manual fallback: suspend the plans, then `mise //talos:upgrade`."]
+      "prBodyNotes": ["Merging starts the upgrade: tuppr (`infrastructure/configs/tuppr`) rolls it out node by node in the next window (Saturday/Sunday 10:00-16:00), the nas last. Watch with `kubectl get talosupgrade -w`. Afterwards `topf apply --dry-run` may show the installer image; if so `topf apply --mode=no-reboot`. Upgrade Talos before Kubernetes; a new Kubernetes minor needs a Talos release that supports it. If this Talos supports a newer Kubernetes minor, raise allowedVersions of the kubernetes group in renovate.json. Manual fallback: suspend the plans, then `mise //talos:upgrade`."]
     },
     {
-      "description": "the cluster's Kubernetes version (topf.yaml), the version of the tuppr plan, the kubectl pin and the kubectl hook image move together; merging makes tuppr upgrade Kubernetes once no Talos upgrade is queued. No minimumReleaseAge (as for talos): it held the timestamped members (github-releases, mise) for 3 days while the timestamp-less registry.k8s.io/kubectl passed at once, so the group PR (#264, 1.37.4) arrived without topf.yaml; these PRs are reviewed anyway",
+      "description": "the cluster's Kubernetes version (topf.yaml), the version of the tuppr plan, the kubectl pin and the kubectl hook image move together; merging makes tuppr upgrade Kubernetes once no Talos upgrade is queued. No minimumReleaseAge (as for talos): it held the timestamped members (github-releases, mise) for 3 days while the timestamp-less registry.k8s.io/kubectl passed at once, so the group PR (#264, 1.37.4) arrived without topf.yaml; these PRs are reviewed anyway. allowedVersions holds the group to the newest minor the running Talos supports (MaximumKubernetesVersion in siderolabs/talos pkg/machinery/compatibility/talos1XX): Talos 1.14 caps at 1.37, and nothing rejected the 1.38.0 PR (#315) before the revert. Raise it in the same change that upgrades Talos to a release supporting the next minor",
       "matchDepNames": ["kubernetes/kubernetes", "kubectl", "registry.k8s.io/kubectl"],
       "groupName": "kubernetes",
+      "allowedVersions": "/^v?1\\.37\\./",
       "automerge": false,
       "minimumReleaseAge": "0 days",
-      "prBodyNotes": ["Merging starts the upgrade: tuppr runs it in the next window (Saturday/Sunday 10:00-16:00), after any queued Talos upgrade, but only if the running Talos supports this version (the webhook checks). Watch with `kubectl get kubernetesupgrade -w`. Manual fallback: suspend the plan, then `mise //talos:upgrade-k8s`."]
+      "prBodyNotes": ["Merging starts the upgrade: tuppr runs it in the next window (Saturday/Sunday 10:00-16:00), after any queued Talos upgrade. A new minor must be supported by the running Talos (its MaximumKubernetesVersion); allowedVersions in renovate.json enforces that. Watch with `kubectl get kubernetesupgrade -w`. Manual fallback: suspend the plan, then `mise //talos:upgrade-k8s`."]
     },
     {
       "description": "Vendored Gateway API CRDs: the PR only bumps the version line, so it must never automerge (keep this rule last: later rules win)",

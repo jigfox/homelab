@@ -237,7 +237,11 @@ only; the upgrade no longer calls them.
   carry the same versions and join these groups (regex managers, the `v` stays
   outside the capture; `checks.py versions` fails if a CR differs from
   `topf.yaml`), so merging one makes tuppr upgrade the cluster in its next
-  window. Renovate can edit those plain values only
+  window. The `kubernetes` group has `allowedVersions` set to the newest minor
+  the running Talos supports (`MaximumKubernetesVersion` in Talos's
+  `pkg/machinery/compatibility/talos1XX`; 1.14 caps at 1.37): nothing else
+  stops an unsupported minor, the 1.38.0 PR was merged and had to be reverted.
+  Raise it together with the Talos upgrade that supports the next minor. Renovate can edit those plain values only
   because `talos/.sops.yaml` sets `mac_only_encrypted` (a full MAC would break
   decryption); keep it. The generated flux components are ignored.
 - `prune: true` everywhere except `infra-cilium` — deleting the CNI's manifests
