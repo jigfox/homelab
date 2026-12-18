@@ -188,6 +188,9 @@ spec:
             - name: config
               mountPath: /config
               readOnly: true
+            # v4: data Immich can re-download (reverse geocoding first)
+            - name: cache
+              mountPath: /cache
         - name: restic
           image: ghcr.io/jigfox/restic-sidecar:4.0.1@sha256:219eb66d88b8d3f287f2225e4865559380e3fb7f946e1ee24aaf8aae2ec2c46b
           imagePullPolicy: Always
@@ -257,6 +260,10 @@ spec:
           emptyDir:
             medium: Memory
             sizeLimit: 1Mi
+        # on the nas's EPHEMERAL SSD, outside the restic backup on purpose
+        - name: cache
+          emptyDir:
+            sizeLimit: 2Gi
       securityContext:
         seccompProfile:
           type: RuntimeDefault
