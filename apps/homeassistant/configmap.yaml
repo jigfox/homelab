@@ -221,6 +221,20 @@ data:
         headers:
           User-Agent: homeassistant-evcc-plan
         timeout: 10
+      # evcc-REST-API (die HA-Entity number.evcc_wallbox_smart_cost_limit ist auf
+      # 2,50 begrenzt und kann keine g/kWh): CO2-Prognose lesen, Limit setzen/loeschen.
+      evcc_co2_forecast:
+        url: "https://evcc.${GATEWAY_DOMAIN}/api/tariff/co2"
+        method: get
+        timeout: 10
+      evcc_smart_cost_limit_set:
+        url: "https://evcc.${GATEWAY_DOMAIN}/api/loadpoints/1/smartcostlimit/{{ value }}"
+        method: post
+        timeout: 10
+      evcc_smart_cost_limit_clear:
+        url: "https://evcc.${GATEWAY_DOMAIN}/api/loadpoints/1/smartcostlimit"
+        method: delete
+        timeout: 10
     sensor:
       # 6 h averages of the heat meter's power and spread, which jump with every
       # 5-minute reading. average_step weights each value by how long it held
@@ -1034,6 +1048,62 @@ data:
             entity_id: input_datetime.evcc_plan_limit_reminded
           data:
             timestamp: "{{ plan_ts }}"
+    # Winter ohne PV-Ueberschuss: ohne Plan laedt evcc im Modus smart nur bis zum
+    # Mindest-SoC. Damit das Auto trotzdem Richtung Ladelimit nachlaedt, aber nur
+    # in den saubersten Stunden, setzt diese Automation jede Nacht um 00:05 das
+    # evcc-smartCostLimit (absolut, g CO2/kWh) auf das Minimum der CO2-Prognose
+    # des ganzen Tages: evcc laedt dann in jedem Slot mit diesem Minimum, egal wie
+    # lange es anhaelt. Das Limit wird nur einmal um Mitternacht aus dem ganzen
+    # Tag berechnet; spaeter neu berechnet wuerde es nach dem Minimum steigen und
+    # das Auto in schmutzigeren Stunden laden. Nur der 1. April loescht das Limit
+    # (Sommer), damit ein von Hand gesetztes Limit nicht jede Nacht verschwindet.
+    # Ohne Slots fuer heute bleibt das alte Limit, es gibt eine Warnung.
+    - id: evcc_co2_limit
+      alias: evcc_co2_limit
+      mode: single
+      triggers:
+        - trigger: time
+          at: "00:05:00"
+      actions:
+        - choose:
+            - conditions:
+                - condition: template
+                  value_template: "{{ now().month in [10, 11, 12, 1, 2, 3] }}"
+              sequence:
+                - action: rest_command.evcc_co2_forecast
+                  response_variable: fc
+                - condition: template
+                  value_template: "{{ fc.status == 200 }}"
+                - variables:
+                    today: >-
+                      {%- set ns = namespace(v=[]) -%}
+                      {%- for r in fc.content.rates -%}
+                        {%- if (as_datetime(r.start) | as_local).date() == now().date() -%}
+                          {%- set ns.v = ns.v + [r.value | float] -%}
+                        {%- endif -%}
+                      {%- endfor -%}
+                      {{ ns.v }}
+                - choose:
+                    - conditions:
+                        - condition: template
+                          value_template: "{{ today | length == 0 }}"
+                      sequence:
+                        - action: system_log.write
+                          data:
+                            level: warning
+                            logger: evcc_co2_limit
+                            message: "Keine CO2-Prognose fuer heute, evcc-Limit bleibt unveraendert"
+                  default:
+                    - variables:
+                        limit: "{{ today | min | round(1) }}"
+                    - action: rest_command.evcc_smart_cost_limit_set
+                      data:
+                        value: "{{ limit }}"
+            - conditions:
+                - condition: template
+                  value_template: "{{ now().month == 4 and now().day == 1 }}"
+              sequence:
+                - action: rest_command.evcc_smart_cost_limit_clear
     # Freier Strom: Hausakku erreicht 90 % und die PV-Prognose fuer den Rest des
     # Tages (Forecast.Solar) reicht fuer Hausverbrauch bis Sonnenuntergang, den
     # Hausakku bis 100 % und mindestens min_car_kwh fuers Auto, das unter seinem
