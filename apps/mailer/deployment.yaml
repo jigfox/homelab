@@ -18,7 +18,7 @@ spec:
       containers:
         - name: relay
           # built by jigfox/smtp-relay CI; Renovate bumps the digest
-          image: ghcr.io/jigfox/smtp-relay:1.0.2@sha256:7d0a3b7df16fec1c99f9406a27f73814c1c48591ead07649205a743395b9b09f
+          image: ghcr.io/jigfox/smtp-relay:1.0.3@sha256:25fef3851a31c83fd62af3e99e2ff043cab0130ed8a5d020ec6eb37b0da85337
           imagePullPolicy: Always
           env:
             - name: RELAY_HOST
