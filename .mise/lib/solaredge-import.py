@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Import the SolarEdge history into the energy TimescaleDB.
 
-Four phases, all idempotent (temp table + INSERT ... ON CONFLICT DO NOTHING,
+Five phases, all idempotent (temp table + INSERT ... ON CONFLICT DO NOTHING,
 so rows already in the database win and V1 is never overwritten by V2):
 
   V1 (offline)    --v1-dir <dir>: old Monitoring API V1 responses on disk
@@ -18,6 +18,17 @@ so rows already in the database win and V1 is never overwritten by V2):
                   are too old for 15-minute data. Goes to solaredge_energy_daily
                   (never into the 15-minute table).
   V2 15 minutes   QUARTER_HOUR for the last year (minus a safety margin) up to now.
+  evcc gap fill   --evcc-db <copy of evcc.db> or --evcc-from-cluster, with --from/--to and
+                  --no-v2: fills 15-minute slots SolarEdge has no row for (see below).
+
+evcc gap fill: SolarEdge sometimes has no data for an afternoon (null/0 in V2 and the portal).
+evcc's SQLite database has the same quantities per 15-minute slot (meters.ts = slot start,
+energy kWh; entities by group: pv energy = production, grid energy = purchased, grid
+return_energy = feed_in, home energy = consumption; entity ids are looked up by group, the
+grid entity is the one that has rows in the range). The database is read first: only
+(time, meter) keys that solaredge_energy does not have are emitted (source "evcc"), so evcc
+never lands in an interval meter SolarEdge has. self_consumption = max(production - feed_in, 0)
+only where both come from evcc for that slot. The database read also happens in --dry-run.
 
 Portal file: {"fetched": iso, "days": {"YYYY-MM-DD": {"energy": {...}|null, "battery": {...}|null}}}.
   energy  = portal /services/dashboard/energy/sites/<id>?chart-time-unit=quarter-hours for one
@@ -840,12 +851,122 @@ def verify(c, start, end, tz):
         d = nxt
 
 
+# ---------------------------------------------------------------- evcc gap fill
+
+def evcc_copy_from_cluster(dest):
+    """Copy evcc's SQLite database and WAL out of the pod (no sqlite3/tar in the image)."""
+    for name in ("evcc.db", "evcc.db-wal"):
+        with open(os.path.join(dest, name), "wb") as fh:
+            r = subprocess.run(["kubectl", "-n", "evcc", "exec", "evcc-0", "-c", "evcc", "--", "cat", f"/root/.evcc/{name}"], stdout=fh, stderr=subprocess.PIPE)
+        if r.returncode != 0:
+            if name.endswith("-wal"):
+                os.remove(os.path.join(dest, name))  # no WAL file: nothing uncommitted
+                continue
+            sys.exit(f"cannot copy {name} from evcc-0: {r.stderr.decode().strip()}")
+
+
+def evcc_rows(dbfile, start, end, tz, have):
+    """Rows for solaredge_energy from evcc for the local days start..end, only (time, meter) not in `have`.
+
+    have: set of (UTC "YYYY-MM-DD HH:MM:SS+00", meter). Returns (rows, per-day counts by meter)."""
+    import sqlite3
+    lo = dt.datetime.combine(start, dt.time(), tz)
+    hi = dt.datetime.combine(end + dt.timedelta(days=1), dt.time(), tz)
+    lo_ts, hi_ts = int(lo.timestamp()), int(hi.timestamp())
+    con = sqlite3.connect(dbfile)
+    try:
+        groups = {}
+        for ident, group in con.execute('SELECT id, "group" FROM entities WHERE "group" IN (\'pv\', \'grid\', \'home\')'):
+            groups.setdefault(group, []).append(ident)
+        series = {}
+        for group in ("pv", "grid", "home"):
+            best = None
+            for ident in groups.get(group, []):
+                n = con.execute("SELECT count(*) FROM meters WHERE meter = ? AND ts >= ? AND ts < ?", (ident, lo_ts, hi_ts)).fetchone()[0]
+                if n and (best is None or n > best[1]):
+                    best = (ident, n)
+            series[group] = {}
+            if best:
+                for ts, energy, ret in con.execute("SELECT ts, energy, return_energy FROM meters WHERE meter = ? AND ts >= ? AND ts < ?", (best[0], lo_ts, hi_ts)):
+                    series[group][ts] = (energy, ret)
+    finally:
+        con.close()
+
+    def wh(v):
+        return None if v is None else float(v) * 1000.0
+
+    slots = {}  # ts -> meter -> Wh (evcc values)
+    for ts, (e, _) in series["pv"].items():
+        if wh(e) is not None:
+            slots.setdefault(ts, {})["production"] = wh(e)
+    for ts, (e, r) in series["grid"].items():
+        if wh(e) is not None:
+            slots.setdefault(ts, {})["purchased"] = wh(e)
+        if wh(r) is not None:
+            slots.setdefault(ts, {})["feed_in"] = wh(r)
+    for ts, (e, _) in series["home"].items():
+        if wh(e) is not None:
+            slots.setdefault(ts, {})["consumption"] = wh(e)
+    rows, counts = [], {}
+    for ts in sorted(slots):
+        m = slots[ts]
+        if "production" in m and "feed_in" in m:
+            m["self_consumption"] = max(m["production"] - m["feed_in"], 0.0)
+        t = dt.datetime.fromtimestamp(ts, dt.timezone.utc)
+        for meter, v in sorted(m.items()):
+            if (iso(t), meter) in have:
+                continue
+            rows.append((iso(t), meter, round(v, 3), "evcc"))
+            day = t.astimezone(tz).date()
+            counts.setdefault(day, {}).setdefault(meter, 0)
+            counts[day][meter] += 1
+    return rows, counts, {g: len(v) for g, v in series.items()}
+
+
+def evcc_gap_fill(a, tz):
+    import tempfile
+    if not a.start or not a.end:
+        sys.exit("the evcc gap fill needs an explicit --from and --to")
+    if a.fetch_only:
+        sys.exit("--fetch-only does not combine with the evcc gap fill")
+    if not a.no_v2:
+        sys.exit("the evcc gap fill needs --no-v2 (rows already in the database win, so run V2 first, separately)")
+    with tempfile.TemporaryDirectory(prefix="evcc-db-") as tmp:
+        if a.evcc_db:
+            dbfile = os.path.abspath(os.path.expanduser(a.evcc_db))
+            if not os.path.isfile(dbfile):
+                sys.exit(f"no such file: {dbfile}")
+            if os.path.commonpath([dbfile, ROOT]) == ROOT:
+                sys.exit("refusing to read the evcc database from inside the repository")
+        else:
+            evcc_copy_from_cluster(tmp)
+            dbfile = os.path.join(tmp, "evcc.db")
+        lo = dt.datetime.combine(a.start, dt.time(), tz).astimezone(dt.timezone.utc)
+        hi = dt.datetime.combine(a.end + dt.timedelta(days=1), dt.time(), tz).astimezone(dt.timezone.utc)
+        have = {(iso(dt.datetime.strptime(t[:19], FMT).replace(tzinfo=dt.timezone.utc)), m) for t, m in
+                psql(f"SELECT to_char(time AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'), meter FROM solaredge_energy "
+                     f"WHERE time >= '{iso(lo)}' AND time < '{iso(hi)}';")}
+        rows, counts, seen = evcc_rows(dbfile, a.start, a.end, tz, have)
+    print(f"evcc: {seen['pv']} pv, {seen['grid']} grid, {seen['home']} home slots in {a.start} .. {a.end}; {len(have)} (time, meter) keys already in the database")
+    print(f"evcc gap fill: {len(rows)} rows to fill" + (" (dry run, nothing loaded)" if a.dry_run else ""))
+    totals = {}
+    for day in sorted(counts):
+        print(f"  {day}: " + ", ".join(f"{m} {n}" for m, n in sorted(counts[day].items())))
+        for m, n in counts[day].items():
+            totals[m] = totals.get(m, 0) + n
+    print("  total: " + (", ".join(f"{m} {n}" for m, n in sorted(totals.items())) or "-"))
+    if rows and not a.dry_run:
+        load(tables(rows, [], [], []))
+
+
 # ------------------------------------------------------------------- main
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--v1-dir", help="directory with the old V1 responses (converter/, battery/); offline phase")
     ap.add_argument("--portal-file", help="JSON file from the one-off portal fetch (15-minute data for the days V2 only has daily); loaded after V1, V2's daily gap skips the days it covers")
+    ap.add_argument("--evcc-db", help="local copy of evcc.db (and evcc.db-wal next to it): fill 15-minute slots SolarEdge lacks; needs --from, --to, --no-v2")
+    ap.add_argument("--evcc-from-cluster", action="store_true", help="like --evcc-db, but copy the database out of pod evcc-0 into a temp dir")
     ap.add_argument("--no-v2", action="store_true", help="skip the V2 phases")
     ap.add_argument("--from", dest="start", type=dt.date.fromisoformat, help="V2 range start (local date)")
     ap.add_argument("--to", dest="end", type=dt.date.fromisoformat, help="V2 range end (local date), default today")
@@ -858,6 +979,13 @@ def main():
     if os.path.commonpath([cache, ROOT]) == ROOT:
         sys.exit("refusing to cache API responses inside the repository")
     v2cache = os.path.join(cache, "v2")
+    if a.evcc_db and a.evcc_from_cluster:
+        sys.exit("--evcc-db and --evcc-from-cluster are alternatives")
+    if a.evcc_db or a.evcc_from_cluster:
+        if a.v1_dir or a.portal_file or a.verify:
+            sys.exit("the evcc gap fill runs on its own (no --v1-dir, --portal-file, --verify)")
+        evcc_gap_fill(a, BERLIN)
+        return
 
     energy, power, storage, daily = [], [], [], []
     last_v1 = None

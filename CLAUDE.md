@@ -579,7 +579,18 @@ only; the upgrade no longer calls them.
   keeps what the others fetched, and on HTTP 429 it stops, loads what it has and prints when
   to rerun. The "maximum window" 400 halves the chunk and is remembered in `limits.json`.
   `--verify` compares `/overview` monthly totals (one call per month, any age) with the view `energy_daily`;
-  `--dry-run` needs no login and no cluster. Loading goes through `kubectl exec` psql
+  `--dry-run` needs no login and no cluster. **evcc gap fill**
+  (`--no-v2 --evcc-from-cluster|--evcc-db <copy> --from D --to D`, both required):
+  SolarEdge has no data for some afternoons (2026-10-27 to 2026-11-22: V2 and portal
+  return null/0), evcc recorded them. The importer copies `/root/.evcc/evcc.db` and its
+  `-wal` out of pod `evcc-0` (or reads a copy), looks up the entities by group (`pv` energy =
+  production, `grid` energy = purchased, `grid` return_energy = feed_in, `home` energy =
+  consumption, kWh to Wh, `meters.ts` = slot start; the grid entity is the one with rows in
+  the range) and emits only the (time, meter) keys `solaredge_energy` does not have yet
+  (so evcc never mixes into an interval meter SolarEdge has), source `evcc`,
+  `self_consumption` = max(production - feed_in, 0) only where both come from evcc.
+  Per-day counts are printed; `--dry-run` still reads the database (not the API).
+  Loading goes through `kubectl exec` psql
   into a temp table and
   `INSERT ... ON CONFLICT DO NOTHING`. The network policy allows 5432 from
   `homeassistant` and `monitoring` and the CNPG operator.

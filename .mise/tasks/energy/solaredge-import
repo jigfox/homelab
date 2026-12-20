@@ -2,6 +2,8 @@
 #MISE description="import the SolarEdge history into the energy TimescaleDB: old V1 responses from disk (--v1-dir), a portal file with 15-minute data for the gap (--portal-file), then Monitoring API V2 (OAuth: daily for the gap, 15 min for the last year); re-runnable, V2 responses are cached"
 #USAGE flag "--v1-dir <dir>" help "directory with the old V1 responses (converter/, battery/), loaded offline"
 #USAGE flag "--portal-file <file>" help "JSON from the one-off portal fetch: 15-minute data for the days V2 only has daily; V2's daily gap skips the days it covers"
+#USAGE flag "--evcc-db <file>" help "evcc gap fill: local copy of evcc.db (+ -wal); fills 15-minute slots SolarEdge has no row for (source evcc); needs --from, --to, --no-v2; --dry-run still reads the database"
+#USAGE flag "--evcc-from-cluster" help "evcc gap fill with the database copied out of pod evcc-0 (alternative to --evcc-db)"
 #USAGE flag "--no-v2" help "skip the V2 phase (only with --v1-dir)"
 #USAGE flag "--from <date>" help "V2 start day (YYYY-MM-DD), default: the day after the last V1 data point, else after the last one in the database"
 #USAGE flag "--to <date>" help "V2 last day (YYYY-MM-DD), default: today"
@@ -14,6 +16,8 @@ root=$(git rev-parse --show-toplevel)
 args=()
 [[ -n "${usage_v1_dir:-}" ]] && args+=(--v1-dir "$usage_v1_dir")
 [[ -n "${usage_portal_file:-}" ]] && args+=(--portal-file "$usage_portal_file")
+[[ -n "${usage_evcc_db:-}" ]] && args+=(--evcc-db "$usage_evcc_db")
+[[ "${usage_evcc_from_cluster:-}" == true ]] && args+=(--evcc-from-cluster)
 [[ "${usage_no_v2:-}" == true ]] && args+=(--no-v2)
 [[ -n "${usage_from:-}" ]] && args+=(--from "$usage_from")
 [[ -n "${usage_to:-}" ]] && args+=(--to "$usage_to")
