@@ -695,7 +695,9 @@ data:
           to: "on"
           id: plugged
       variables:
-        calendars: "{{ states.calendar | map(attribute='entity_id') | list }}"
+        # Nur geladene Kalender: faellt CalDAV aus, stehen seine Entities als
+        # unavailable da, und calendar.get_events existiert dann nicht.
+        calendars: "{{ states.calendar | rejectattr('state', 'in', ['unavailable', 'unknown']) | map(attribute='entity_id') | list }}"
         battery_kwh: 77
         reserve_pct: 20
         min_km: 15
