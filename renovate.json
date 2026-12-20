@@ -13,7 +13,8 @@
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
   "ignorePaths": [
-    "fluxcd/homelab/flux-system/gotk-components.yaml"
+    "fluxcd/homelab/flux-system/gotk-components.yaml",
+    ".mise/locks/**"
   ],
   "flux": {
     "managerFilePatterns": ["/^(apps|infrastructure)/.+\\.ya?ml$/"]
@@ -221,6 +222,12 @@
       "description": "paperless-ngx 3.x (gotenberg-client 1.x) uses the gotenberg 8 api: /forms/pdfengines/merge and the pdfa field are gone in 9",
       "matchPackageNames": ["gotenberg/gotenberg"],
       "allowedVersions": "<9"
+    },
+    {
+      "description": "Renovate's artifact step runs mise lock without uv installed, so a pipx: bump cannot regenerate mise.lock and .mise/locks/ (the generated uv projects there are in ignorePaths)",
+      "matchManagers": ["mise"],
+      "matchPackageNames": ["pipx:*"],
+      "prBodyNotes": ["Renovate cannot update `mise.lock` for pipx tools (no `uv` in its environment). Check out this branch, run `mise install uv && mise lock`, delete the old `.mise/locks/<tool>/<old version>/` directory and commit."]
     },
     {
       "description": "krr 1.30+ macOS binaries crash on start (PyInstaller pkg_resources bug); the in-cluster image is bumped separately",

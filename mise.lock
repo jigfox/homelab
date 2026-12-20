@@ -231,10 +231,10 @@ url = "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13
 url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/813176181"
 
 [[tools."pipx:qrcode"]]
-version = "8.2"
+version = "8.3.1"
 backend = "pipx:qrcode"
-specifiers = ["8.2"]
-uv = { path = ".mise/locks/pipx-qrcode/8.2", digest = "sha256:fcbee8dfe68f6ae85486a2ff5bfe9e9a41c4c176d38ddd91b6d470ac9d351a7d" }
+specifiers = ["8.3.1"]
+uv = { path = ".mise/locks/pipx-qrcode/8.3.1", digest = "sha256:41a9b5a687d62e376c181a897468a24992ac8bb57b4a811aea364fd068da8a72" }
 
 [[tools.shellcheck]]
 version = "0.12.0"
