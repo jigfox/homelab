@@ -23,6 +23,14 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          # meets Pod Security "restricted" (Talos warns on it by default);
+          # 26 is the postgres user of the CNPG operand image, as in its pods
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: psql
               # same image as the Cluster (psql 18); keep both tags in step

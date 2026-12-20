@@ -8,7 +8,7 @@ data:
   SOLAREDGE_CLIENT_ID: ENC[AES256_GCM,data:VZYi8KPJ7jlzbWp69paahfhPwK8bkbCUgwu6RvlUjYc0cnLg,iv:Yv72Sl5uA5naJUg0RFgHUKs/NJB1SJNou1zoNICOTFE=,tag:IdAlCMyK83WgWLgnWs5ATA==,type:str]
   SOLAREDGE_SITE_ID: ENC[AES256_GCM,data:r4GabM5T/A==,iv:neER1K/qIfUauV1EZYhvMILoarWH8ZDM1+P+UQqIbwM=,tag:Qj7IvM/ivDZTOcXMX7Zrtg==,type:str]
   SOLAREDGE_CLIENT_SECRET: ENC[AES256_GCM,data:nGg75wAvJtJqg/6+CSfdt6UXH6QHHIkCamh0ebp8l40d092wCydZtHR871U=,iv:zF8u+5eJ9jGsJWl/xpPjnG7Tz6jkjhWbfHP+ROVoA98=,tag:rDPuurI0D+6ugj1KxZVMgg==,type:str]
-  SOLAREDGE_REFRESH_TOKEN: ENC[AES256_GCM,data:VIMRokFi0Nt92TGdEX3SJb1mgrtk/Cnz5D8pB+GzgnU=,iv:zT6duL0Fr+vLXFk0cFi4c6M/FSNJaKG6V5XGd5qHuqM=,tag:ybIe8o/IgYdxYcogZHWDIw==,type:str]
+  SOLAREDGE_REFRESH_TOKEN: ENC[AES256_GCM,data:6PXvFlXRWNNz/8chERHnIhXGDtIxbQx1QrUZ26K/a5A=,iv:ToD3jI73/mCQCri7U5SimYNDCZubfrQpu+//gTFoqDE=,tag:qXlldBOzrS6WknXKPZaD3w==,type:str]
 sops:
   age:
     - enc: |
@@ -21,6 +21,6 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: age1zf8cfg0hrzz6k3hfp3jeuttud8sak8hk5qdruhaw3m9alem93scqs2c0pj
   encrypted_regex: ^(data|stringData|peerASN|peerAddress|localASN|cidr|email|.*\bhostname|dnsNames)$
-  lastmodified: "2026-12-20T10:03:27Z"
-  mac: ENC[AES256_GCM,data:4l4dxQaX4ESiB26r2PjJbjSBNeQy80lb7m+C089GoPNZAva1pC22yjvZUSCSWtHlWzqxxhOo8ZIPiBYCpNaxp0HQbsDxZtdEJzKHW8HcDsNtz2FT0tU1R31lWbQWWLqEtrG2d+j9cb7bykpWJUdytek3bGuZ4K2VTzhl1dTt5hA=,iv:ndd9udU+liNDFgKVaNF7k2n1nWqvbVvHQ6FTwpOMIow=,tag:B2EFYnx8HjAjDs6xBt2UyQ==,type:str]
+  lastmodified: "2026-12-20T10:36:34Z"
+  mac: ENC[AES256_GCM,data:PEE12Il5oNBl5YIEst0Non7+EYzPpORQtQjZHEhFMu9/1Y63h39pTF4tRsJPSRu35APlpiU2k1eUaxvsHDl+v+uuG9u7YzRXNY/CkurH1P6/B1sx3rMeQZaWpYVRoI8qApxiRu5MoPbpYyf96gynhkQktVsOvgx4vAt+C0bP9B8=,iv:5/K9nD24B5ElcKLJpgyF2Wx7zx5zZDlVMxREMeMPTTc=,tag:2dvCN/H8rqeY7t5JlDOL/A==,type:str]
   version: 3.13.3
