@@ -17,13 +17,14 @@
       "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
       "options": {
         "mode": "markdown",
-        "content": "[Silences](/alerting/silences?alertmanager=Alertmanager) | [New silence](/alerting/silence/new?alertmanager=Alertmanager) | [Alert groups](/alerting/groups?alertmanager=Alertmanager) | [Alert rules](/alerting/list)"
+        "content": "[Silences](/alerting/silences?alertmanager=Alertmanager) | [New silence](/alerting/silence/new?alertmanager=Alertmanager) | [Alert groups (silences applied)](/alerting/groups?alertmanager=Alertmanager) | [Alert rules](/alerting/list)"
       }
     },
     {
       "id": 2,
       "type": "alertlist",
-      "title": "Firing and pending alerts",
+      "title": "Firing alerts (vmalert state, silences not applied)",
+      "description": "Pending is left out: RecordingRulesNoData is pending most of the time (the scheduler histograms are empty while nothing gets scheduled) and only fires after 30m. Alertmanager silences are not applied here; Alert groups shows what is actually notified.",
       "gridPos": { "h": 20, "w": 24, "x": 0, "y": 3 },
       "options": {
         "viewMode": "list",
@@ -38,7 +39,7 @@
         "showInstances": true,
         "stateFilter": {
           "firing": true,
-          "pending": true,
+          "pending": false,
           "noData": false,
           "normal": false,
           "error": false,
