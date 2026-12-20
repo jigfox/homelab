@@ -1,0 +1,19 @@
+# Ingress allow-list: everything not listed here is dropped (egress is not
+# restricted: the Kubernetes API and Grafana in monitoring).
+# kubelet probes from the host are always allowed.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ingress
+  namespace: grafana-operator
+spec:
+  endpointSelector: {}
+  ingress:
+    # vmagent scrapes /metrics
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP

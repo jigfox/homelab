@@ -212,7 +212,7 @@ data:
           icon: grafana
           namespace: monitoring
           app: grafana
-          podSelector: app.kubernetes.io/name=grafana
+          podSelector: app=grafana
       - Alerts:
           href: https://alerts.${GATEWAY_DOMAIN}
           icon: alertmanager

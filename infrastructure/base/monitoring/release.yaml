@@ -24,7 +24,7 @@ spec:
         name: victoriametrics
         namespace: flux-system
   values:
-    # short names keep the service names stable: vm-grafana, vmsingle-vm, ...
+    # short names keep the service names stable: vmsingle-vm, vmalertmanager-vm, ...
     fullnameOverride: vm
     victoria-metrics-operator:
       crds:
@@ -238,10 +238,20 @@ spec:
         # infrastructure/configs/monitoring/vmrule-client-cert.yaml
         KubeClientCertificateExpiration:
           enabled: false
-    # the sync-job downloads every dashboard into a ConfigMap at deploy time and
-    # the Grafana sidecar loads them, so Grafana itself needs no persistence.
+    # the sync-job downloads every dashboard into a GrafanaDashboard CR at deploy
+    # time and grafana-operator loads them, so Grafana itself needs no
+    # persistence. The chart cannot set a folder per dashboard, so all of them
+    # land in the folder `kubernetes` (infrastructure/configs/grafana/folders.yaml).
     # Bump revisions and tags here, Renovate opens PRs for them.
     defaultDashboards:
+      grafanaOperator:
+        enabled: true
+        spec:
+          instanceSelector:
+            matchLabels:
+              dashboards: grafana
+          folderRef: kubernetes
+          allowCrossNamespaceImport: false
       sources:
         # superseded by the kube-prometheus set, which has the same views
         kubernetes-views-global:
@@ -274,91 +284,27 @@ spec:
           memory: 64Mi
         limits:
           memory: 256Mi
+    # Grafana itself is a Grafana CR run by grafana-operator
+    # (infrastructure/configs/grafana); the stack only renders the datasources
     grafana:
-      enabled: true
-      # the subchart ignores the parent's fullnameOverride and would name its
-      # service after the release
-      fullnameOverride: vm-grafana
-      testFramework:
-        # the test pod has no resources and is never run
-        enabled: false
-      # login only through Authelia (client `grafana` in apps/sso); members of
-      # the LDAP group cluster-admin become Admin, everyone else is refused
-      envFromSecret: grafana-oauth
-      grafana.ini:
-        server:
-          root_url: https://grafana.${GATEWAY_DOMAIN}
-        auth:
-          disable_login_form: true
-          oauth_auto_login: true
-          signout_redirect_url: https://sso.${GATEWAY_DOMAIN}/logout
-        auth.generic_oauth:
-          enabled: true
-          name: Authelia
-          client_id: grafana
-          # client_secret comes from GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
-          scopes: openid profile email groups
-          auth_url: https://sso.${GATEWAY_DOMAIN}/api/oidc/authorization
-          token_url: https://sso.${GATEWAY_DOMAIN}/api/oidc/token
-          api_url: https://sso.${GATEWAY_DOMAIN}/api/oidc/userinfo
-          auth_style: InHeader
-          use_pkce: true
-          login_attribute_path: preferred_username
-          name_attribute_path: name
-          email_attribute_path: email
-          groups_attribute_path: groups
-          allowed_groups: cluster-admin
-          role_attribute_path: contains(groups[*], 'cluster-admin') && 'Admin'
-          role_attribute_strict: true
-          allow_assign_grafana_admin: true
-          allow_sign_up: true
-      resources:
-        requests:
-          cpu: 50m
-          memory: 576Mi
-        limits:
-          memory: 576Mi
-      sidecar:
-        dashboards:
-          # the stack's default, /var/lib/grafana/dashboards, mounts an
-          # emptyDir over the directory the download-dashboards init container
-          # writes to and hides the Longhorn dashboard below
-          folder: /var/lib/grafana/sidecar-dashboards
-        resources:
-          requests:
-            cpu: 35m
-            memory: 88Mi
-          limits:
-            memory: 128Mi
-      # the sync-job names its ConfigMap after the dashboard title, and
-      # "Longhorn Monitoring & Backups" is not a valid name, so Grafana's own
-      # init container downloads this one at pod start instead
-      dashboardProviders:
-        dashboardproviders.yaml:
-          apiVersion: 1
-          providers:
-            - name: grafana-com
-              orgId: 1
-              folder: ""
-              type: file
-              disableDeletion: true
-              options:
-                path: /var/lib/grafana/dashboards/grafana-com
-      dashboards:
-        grafana-com:
-          longhorn:
-            gnetId: 16888
-            revision: 14
-            datasource:
-              - name: DS_PROMETHEUS
-                value: VictoriaMetrics
-      downloadDashboards:
-        resources:
-          requests:
-            cpu: 10m
-            memory: 16Mi
-          limits:
-            memory: 64Mi
+      enabled: false
+      forceDeployDatasource: true
+    defaultDatasources:
+      grafanaOperator:
+        enabled: true
+        spec:
+          instanceSelector:
+            matchLabels:
+              dashboards: grafana
+      victoriametrics:
+        # the list replaces the chart's: without the "VictoriaMetrics (DS)"
+        # plugin datasource, which would install a plugin at every start
+        datasources:
+          - name: VictoriaMetrics
+            type: prometheus
+            access: proxy
+            uid: VictoriaMetrics
+            isDefault: true
     kubeApiServer:
       vmScrape:
         spec:

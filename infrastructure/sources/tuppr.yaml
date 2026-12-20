@@ -1,4 +1,4 @@
-# OCI registry, not an index.yaml repository: the only one of its kind here
+# OCI registry, not an index.yaml repository: tuppr and grafana are the ones of this kind
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: HelmRepository
 metadata:

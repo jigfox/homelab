@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - ./grafana.yaml
+  - ./folders.yaml
+  - ./dashboards-charts.yaml
+  - ./dashboard-longhorn.yaml
+  - ./dashboard-alerts.yaml
+configMapGenerator:
+  - name: dashboard-alerts
+    files:
+      - alerts.json=dashboards/alerts.json
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        # Flux must not substitute ${...} template variables of the JSON
+        kustomize.toolkit.fluxcd.io/substitute: disabled

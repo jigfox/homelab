@@ -1,0 +1,22 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-grafana
+  namespace: flux-system
+spec:
+  # the Grafana CRs need the operator's CRDs; the instance reads the
+  # grafana-oauth Secret and the datasources of infra-monitoring
+  dependsOn:
+    - name: infrastructure
+    - name: infra-grafana-operator
+    - name: infra-monitoring
+  interval: 1h
+  prune: true
+  path: ./infrastructure/configs/grafana
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets

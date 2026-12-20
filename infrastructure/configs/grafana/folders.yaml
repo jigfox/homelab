@@ -1,0 +1,34 @@
+# Folders for the dashboards. `kubernetes` is where the stack's sync-job puts
+# every dashboard it generates (the chart has no per-dashboard folder).
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: kubernetes
+  namespace: monitoring
+spec:
+  title: Kubernetes
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: cluster
+  namespace: monitoring
+spec:
+  title: Cluster
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: alerts
+  namespace: monitoring
+spec:
+  title: Alerts
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana

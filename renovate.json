@@ -51,16 +51,26 @@
       "datasourceTemplate": "docker"
     },
     {
-      "description": "grafana.com dashboards pinned by revision in the VM stack values",
+      "description": "grafana.com dashboards pinned by revision in the VM stack values and the GrafanaDashboard CRs",
       "customType": "regex",
-      "managerFilePatterns": ["/^infrastructure/base/monitoring/release\\.yaml$/"],
+      "managerFilePatterns": ["/^infrastructure/base/monitoring/release\\.yaml$/", "/^infrastructure/configs/grafana/dashboard-.*\\.yaml$/"],
       "matchStrings": [
         "grafana\\.com/api/dashboards/(?<packageName>\\d+)/revisions/(?<currentValue>\\d+)/download",
-        "gnetId: (?<packageName>\\d+)\\s+revision: (?<currentValue>\\d+)"
+        "id: (?<packageName>\\d+)\\s+revision: (?<currentValue>\\d+)"
       ],
       "datasourceTemplate": "custom.grafana-dashboards",
       "depNameTemplate": "grafana-dashboard-{{{packageName}}}",
       "versioningTemplate": "regex:^(?<major>\\d+)$"
+    },
+    {
+      "description": "Grafana image of the operator's Grafana CR, pinned by tag (distroless variant)",
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure/configs/grafana/grafana\\.yaml$/"],
+      "matchStrings": [
+        "version: docker\\.io/(?<depName>grafana/grafana):(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?<compatibility>-distroless)$"
     },
     {
       "description": "litestream dashboard pinned by tag, kept in step with the litestream image",

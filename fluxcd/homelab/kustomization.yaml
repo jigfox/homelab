@@ -22,7 +22,9 @@ resources:
   - ./infra-restic-maintenance.yaml
   - ./infra-generic-device-plugin.yaml
   - ./infra-monitoring.yaml
+  - ./infra-grafana-operator.yaml
   - ./infra-monitoring-config.yaml
+  - ./infra-grafana.yaml
   - ./infra-krr.yaml
   - ./infra-headlamp.yaml
   - ./infra-descheduler.yaml

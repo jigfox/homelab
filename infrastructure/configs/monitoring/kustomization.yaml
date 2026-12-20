@@ -7,6 +7,7 @@ resources:
   - ./vmpodscrape-flux.yaml
   - ./vmservicescrape-longhorn.yaml
   - ./vmservicescrape-restic.yaml
+  - ./vmservicescrape-grafana-operator.yaml
   - ./vmprobe-technitium.yaml
   - ./vmrule-backups.yaml
   - ./vmrule-client-cert.yaml

@@ -1,0 +1,17 @@
+# Firing and pending alerts of vmalert plus links into Grafana's alerting UI
+# with the Alertmanager preselected, where silences are managed. The JSON is a
+# generated ConfigMap (kustomization.yaml).
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: alerts
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: alerts
+  uid: alerts
+  configMapRef:
+    name: dashboard-alerts
+    key: alerts.json

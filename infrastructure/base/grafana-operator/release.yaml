@@ -1,0 +1,35 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grafana-operator
+  namespace: grafana-operator
+spec:
+  releaseName: grafana-operator
+  targetNamespace: grafana-operator
+  interval: 1h
+  chart:
+    spec:
+      chart: grafana-operator
+      version: 5.26.0
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  # Applies the Grafana, GrafanaDashboard, GrafanaDatasource and GrafanaFolder
+  # CRs (infrastructure/configs/grafana and the monitoring release). It watches
+  # every namespace, so an app can ship its own GrafanaDashboard.
+  values:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 192Mi
+    # no chart ServiceMonitor: its CRD comes with infra-monitoring, which waits
+    # for this release; the VMServiceScrape is in infrastructure/configs/monitoring
+    serviceMonitor:
+      enabled: false

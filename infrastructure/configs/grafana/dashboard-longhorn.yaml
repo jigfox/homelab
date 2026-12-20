@@ -1,0 +1,18 @@
+# Not part of the stack's sync-job: its ConfigMap name is taken from the
+# dashboard title, and "Longhorn Monitoring & Backups" is not a valid one.
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: longhorn
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: cluster
+  grafanaCom:
+    id: 16888
+    revision: 14
+  datasources:
+    - inputName: DS_PROMETHEUS
+      datasourceName: VictoriaMetrics

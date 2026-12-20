@@ -50,5 +50,6 @@ spec:
         enabled: true
       dashboards:
         enabled: true
-        # the Grafana sidecar of the monitoring release reads its own namespace
+        # the GrafanaDashboard CR in infrastructure/configs/grafana reads the
+        # ConfigMap from this namespace
         namespace: monitoring

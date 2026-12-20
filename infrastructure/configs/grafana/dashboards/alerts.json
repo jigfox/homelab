@@ -1,0 +1,50 @@
+{
+  "id": null,
+  "uid": "alerts",
+  "title": "Alerts",
+  "tags": [],
+  "timezone": "browser",
+  "editable": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "Silences",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "[Silences](/alerting/silences?alertmanager=Alertmanager) | [New silence](/alerting/silence/new?alertmanager=Alertmanager) | [Alert groups](/alerting/groups?alertmanager=Alertmanager) | [Alert rules](/alerting/list)"
+      }
+    },
+    {
+      "id": 2,
+      "type": "alertlist",
+      "title": "Firing and pending alerts",
+      "gridPos": { "h": 20, "w": 24, "x": 0, "y": 3 },
+      "options": {
+        "viewMode": "list",
+        "groupMode": "default",
+        "groupBy": [],
+        "maxItems": 100,
+        "sortOrder": 1,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "{alertname!~\"Watchdog|InfoInhibitor\"}",
+        "datasource": "VictoriaMetrics",
+        "showInstances": true,
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": false,
+          "normal": false,
+          "error": false,
+          "recovering": false
+        }
+      }
+    }
+  ]
+}
