@@ -16,6 +16,40 @@ data:
           - sensor.open_meteo_garden
           - sensor.open_meteo_rain_15min
     mobile_app:
+    # Long-term states of the energy entities into TimescaleDB (apps/energy,
+    # "Energy" in CLAUDE.md). Only the listed entities; the counters need an
+    # entry in entity_meter (apps/energy/schema/01-base.sql) to show up in the
+    # view energy_15m. Installed by the initContainer install-ltss.
+    ltss:
+      db_url: !env_var LTSS_DB_URL
+      include:
+        entities:
+          # PV, battery, inverter, grid meter (SolarEdge Modbus, m1)
+          - sensor.pv_power
+          - sensor.pv_energy
+          - sensor.battery_charge_power
+          - sensor.battery_discharge_power
+          - sensor.battery_charge_energy
+          - sensor.battery_discharge_energy
+          - sensor.solaredge_i1_b1_state_of_energy
+          - sensor.solaredge_i1_ac_power
+          - sensor.solaredge_i1_ac_energy
+          - sensor.solaredge_i1_m1_ac_power
+          - sensor.solaredge_i1_m1_ac_energy_exported
+          - sensor.solaredge_i1_m1_ac_energy_imported
+          # evcc and the wallbox
+          - sensor.evcc_grid_power
+          - sensor.evcc_pv_power
+          - sensor.evcc_battery_power
+          - sensor.evcc_home_power
+          - sensor.evcc_wallbox_charge_power
+          - sensor.evcc_wallbox_charge_total_import
+          # heat meter, heat pump circulation pump
+          - sensor.heat_power
+          - sensor.heat_energy
+          - sensor.pumpe_energy_power
+          - sensor.pumpe_energy_today
+          - sensor.pumpe_energy_total
     prometheus:
       filter:
         include_domains:
@@ -1730,6 +1764,25 @@ data:
     if [ "$version_created" -eq 1 ]; then
       rm /config/.HA_VERSION
     fi
+  install-ltss.sh: |
+    #!/bin/sh
+    # LTSS (long time state storage into TimescaleDB), pinned and copied into
+    # the config volume; HA installs its Python requirements itself.
+    # renovate: datasource=github-releases depName=freol35241/ltss
+    LTSS_VERSION=v2.1.1
+    set -eu
+    dest=/config/custom_components/ltss
+    if [ "$(cat "$dest/.version" 2>/dev/null)" = "$LTSS_VERSION" ]; then
+      echo "ltss $LTSS_VERSION already installed"
+      exit 0
+    fi
+    mkdir /tmp/ltss
+    wget -qO- "https://github.com/freol35241/ltss/archive/refs/tags/$LTSS_VERSION.tar.gz" |
+      tar -xz -C /tmp/ltss --strip-components=1
+    mkdir -p /config/custom_components
+    rm -rf "$dest"
+    cp -r /tmp/ltss/custom_components/ltss "$dest"
+    echo "$LTSS_VERSION" >"$dest/.version"
   litestream.yml: |
     addr: :9090
     dbs:

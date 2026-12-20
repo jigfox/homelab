@@ -1,0 +1,33 @@
+# TimescaleDB of apps/energy, read with the read-only role grafana. The
+# password comes from the Secret energy-db-grafana (the operator substitutes
+# ${password} itself, hence the escaped $$ for Flux).
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: energy
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  valuesFrom:
+    - targetPath: secureJsonData.password
+      valueFrom:
+        secretKeyRef:
+          name: energy-db-grafana
+          key: password
+  datasource:
+    name: Energy
+    uid: energy
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: energy-db-r.energy.svc:5432
+    user: grafana
+    database: energy
+    jsonData:
+      sslmode: require
+      postgresVersion: 1800
+      timescaledb: true
+      maxOpenConns: 5
+    secureJsonData:
+      password: $${password}

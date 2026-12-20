@@ -4,10 +4,21 @@ namespace: monitoring
 resources:
   - ./grafana.yaml
   - ./folders.yaml
+  - ./energy-db-secret.yaml
+  - ./datasource-energy.yaml
   - ./dashboards-charts.yaml
   - ./dashboard-longhorn.yaml
   - ./dashboard-alerts.yaml
+  - ./dashboard-energy.yaml
 configMapGenerator:
+  - name: dashboard-energy
+    files:
+      - energy.json=dashboards/energy.json
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        # Flux must not substitute the $__ macros of the JSON
+        kustomize.toolkit.fluxcd.io/substitute: disabled
   - name: dashboard-alerts
     files:
       - alerts.json=dashboards/alerts.json

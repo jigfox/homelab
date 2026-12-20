@@ -51,6 +51,25 @@
       "datasourceTemplate": "docker"
     },
     {
+      "description": "LTSS (Home Assistant custom integration) pinned by release tag in the install script of the homeassistant ConfigMap",
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps/homeassistant/configmap\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=github-releases depName=(?<depName>freol35241/ltss)\\s+LTSS_VERSION=(?<currentValue>v[^\\s]+)"
+      ],
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "description": "TimescaleDB Postgres image of the energy Cluster and its schema CronJob, pinned by tag and digest (CNPG's imageName is not seen by the kubernetes manager); the tag is <pg>-<postgis>-<build timestamp>-standard-trixie, the timestamp counts as the patch",
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps/energy/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "(?:imageName|image): (?<depName>ghcr\\.io/imusmanmalik/timescaledb-postgis):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-\\d+\\.\\d+\\.\\d+-(?<patch>\\d+)-(?<compatibility>standard-trixie)$"
+    },
+    {
       "description": "grafana.com dashboards pinned by revision in the VM stack values and the GrafanaDashboard CRs",
       "customType": "regex",
       "managerFilePatterns": ["/^infrastructure/base/monitoring/release\\.yaml$/", "/^infrastructure/configs/grafana/dashboard-.*\\.yaml$/"],
@@ -196,6 +215,11 @@
     {
       "description": "the Postgres image carries Postgres and VectorChord; major and extension bumps need a manual check against Immich's supported range and a vchord ALTER EXTENSION UPDATE",
       "matchPackageNames": ["ghcr.io/tensorchord/cloudnative-vectorchord"],
+      "automerge": false
+    },
+    {
+      "description": "the Postgres image carries Postgres, TimescaleDB and PostGIS; a PostgreSQL major or a TimescaleDB minor needs a manual check, and after the rollout ALTER EXTENSION timescaledb UPDATE in the energy database",
+      "matchPackageNames": ["ghcr.io/imusmanmalik/timescaledb-postgis"],
       "automerge": false
     },
     {

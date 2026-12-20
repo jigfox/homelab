@@ -1,0 +1,17 @@
+# Starter dashboard on the datasource `energy` (TimescaleDB); the JSON is a
+# generated ConfigMap (kustomization.yaml). Further graphs: build them in the
+# UI, export the JSON and commit it.
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: energy
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: energy
+  uid: energy
+  configMapRef:
+    name: dashboard-energy
+    key: energy.json

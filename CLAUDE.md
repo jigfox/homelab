@@ -506,6 +506,82 @@ only; the upgrade no longer calls them.
   `talosctl bootstrap --recover-from`. Rotating the
   password: `restic key add`, update `cluster-secrets`, restart the restic pods
   and the exporter, then `restic key remove` the old key.
+- **Energy** (`apps/energy`, namespace `energy`, Kustomization `energy`): the energy
+  data in TimescaleDB, graphed in Grafana (folder `Energy`, dashboard `energy`).
+  The CNPG `Cluster` `energy-db` (2 instances on `longhorn-single`, 5Gi, barman
+  `ObjectStore` `energy-db-backup`, `ScheduledBackup` 02:50) runs the image
+  `ghcr.io/imusmanmalik/timescaledb-postgis` (CNPG standard operand image plus the
+  full Timescale-licensed TimescaleDB, toolkit and PostGIS, arm64 and amd64, pinned
+  by tag and digest; always reviewed by Renovate, and after a TimescaleDB bump run
+  `ALTER EXTENSION timescaledb UPDATE` in the database). PostGIS is only there
+  because LTSS tries `CREATE EXTENSION postgis` as its own non-superuser role when
+  it is available; both extensions are created in `postInitApplicationSQL`. The
+  database owner is the role `ltss` (it creates the `ltss` hypertable and may build
+  the continuous aggregate on it), `grafana` is a read-only `managed.roles` entry;
+  both passwords are `kubernetes.io/basic-auth` sops Secrets, copies of them are
+  `LTSS_DB_URL` in `homeassistant-secrets` and `energy-db-grafana` in `monitoring`
+  (`infrastructure/configs/grafana/energy-db-secret.yaml`, read by the
+  `GrafanaDatasource` `energy`, uid `energy`, `energy-db-r:5432`); keep the pairs in
+  step. Home Assistant writes with **LTSS** (`freol35241/ltss`, pinned by the
+  initContainer `install-ltss` into `/config/custom_components/ltss`, version
+  comment for Renovate in `install-ltss.sh`; `ltss:` in `configuration.yaml` with an
+  explicit `include.entities` list, add an entity there and, if it is a cumulative
+  counter, to `entity_meter`). The schema is `apps/energy/schema/*.sql`, applied
+  idempotently by the CronJob `energy-schema` (every 15 min, as `ltss`; `02-ltss.sql`
+  only once LTSS has created its table, because the continuous aggregate depends on
+  it; trigger by hand with `kubectl -n energy create job --from=cronjob/energy-schema x`):
+  hypertables `solaredge_energy` (Wh per 15 min, meters `production`, `consumption`,
+  `self_consumption`, `feed_in`, `purchased`), `solaredge_power`, `solaredge_storage`,
+  the table `entity_meter` (HA counter -> meter name, `to_wh`), the continuous aggregate
+  `ltss_15m` (real-time, numeric states only: first/last/avg/min/max per entity and 15
+  min) and the view `energy_15m(time, meter, wh)`: counter deltas of `ltss_15m` from the
+  first live bucket on, `solaredge_energy` before it. `consumption` and
+  `self_consumption` exist only before the cutover; the dashboard derives consumption
+  (production + discharge - charge - feed-in + purchased). Compression policies: 180 days
+  for the SolarEdge tables, 30 days for `ltss`. The three SolarEdge tables carry a
+  `source` column (`v1`/`v2`). The SolarEdge history comes from
+  `mise run energy:solaredge-import [--v1-dir D] [--no-v2] [--from D] [--to D] [--dry-run] [--fetch-only] [--verify]`
+  (`.mise/lib/solaredge-import.py`, stdlib), four phases. **V1** (Monitoring API
+  V1, HTTP 410 since 2026-11-03) is only loaded offline from old responses on disk
+  (`--v1-dir`: `converter/` monthly `energyDetails`, `battery/` weekly `storageData`,
+  Feb 2022 to Mar 2025; V1 `power` is positive when charging like `solaredge_storage.power_w`),
+  local times converted with Europe/Berlin (the October repeat hour by order). **portal file** (`--portal-file <json>`, optional): the monitoring web portal's internal endpoints have 15-minute data for the gap V2 only serves daily; a one-off browser fetch (logged in to the portal, one request per day, `energy/sites/<id>?chart-time-unit=quarter-hours` and the `battery` endpoint) saves `{"fetched", "days": {date: {energy, battery}}}` outside the repo. Values are Wh per 15 min (day sums verified against V1). It fills `solaredge_energy` with source `portal`: the five meters plus `production_to_home`, `production_to_battery`, `production_to_grid`, `consumption_from_battery`, `consumption_from_solar`, `consumption_from_grid` (extra meter names: always filter by meter, the dashboard does); `solaredge_storage` gets `soc_pct` every 5 min and `charge_wh`/`discharge_wh` (= `productionToBattery`/`consumptionFromBattery`) on the same row at the quarter hours, battery name = the V1 serial if `--v1-dir` has exactly one, else `portal`. A day counts as covered only with 92/96/100 quarters; V2's daily gap then skips it without a request (days the file lacks still go through the gap). **V2**
+  (`https://monitoringapi.solaredge.com/v2`, OAuth authorization code flow with PKCE, app
+  redirect URI `http://localhost:8765/callback`; the script runs a one-shot listener on
+  127.0.0.1:8765 and opens the browser) starts the day after the last V1/database
+  point. Its limits: QUARTER_HOUR (and HOUR) exist only for the **last 365 days**
+  (HTTP 400 `.../problems/resolution-history-limit`, treated as "not available", not as a
+  range error; so are `/storage/lifetime-energy` and storage data), QUARTER_HOUR allows at
+  most 1 week per call, older data only at DAY. So the **daily gap** (days after V1 up to
+  today minus 363 days) is fetched at DAY resolution (`/energy` and `/meters/telemetry`, 31
+  days per call) into the hypertable `solaredge_energy_daily(day, meter, wh, source)`, never
+  into the 15-minute table, and the **15-minute phase** covers the last year minus a 2-day
+  margin. The window moves every day: `--fetch-only` fetches and caches everything without
+  touching the database, so run it before the cluster is up; a later normal run loads from
+  the cache for free. The view `energy_daily(day, meter, kwh)` (02-ltss.sql) is
+  `energy_15m` summed per local day plus the daily-table days that have no 15-minute rows,
+  for continuous day/month charts. Credentials `SOLAREDGE_CLIENT_ID`, `SOLAREDGE_CLIENT_SECRET`,
+  `SOLAREDGE_SITE_ID` in the sops file `devices/solaredge.yaml`; the script stores
+  `SOLAREDGE_REFRESH_TOKEN` there after the first login, so later runs need no browser.
+  V2 maps `/energy` to production and the Energy fields of `/meters/telemetry`
+  (`importEnergy` = purchased, `exportEnergy` = feed_in, `consumptionEnergy` = consumption;
+  its `meters` keys are the grid meter serial and the virtual `CONSUMPTION`) directly to Wh,
+  the Power fields (15 min only) to `solaredge_power`; `self_consumption` = production -
+  feed_in (equals the V1 meter, checked on days with ~8 kWh of battery charging in May 2023 and July 2024: V1 includes battery charging, unlike
+  `/overview`'s `toSelfConsumption` and the portal's `productionToHome`); `/storage/telemetry` to `solaredge_storage`
+  (power = charge - discharge, plus `charge_wh`, `discharge_wh`, `remaining_wh`;
+  `stateOfEnergy` arrives as a 0..1 fraction and is multiplied by 100 when a whole
+  response is <= 1) and the best-effort `/storage/lifetime-energy` (usually empty, the
+  script stops asking after two empty answers) to the lifetime counters. Raw V2 responses are cached in
+  `~/.cache/solaredge-import/v2` (not for chunks that include today); the API allows
+  10 calls/minute and a monthly allowance, the script paces itself, an error in one endpoint
+  keeps what the others fetched, and on HTTP 429 it stops, loads what it has and prints when
+  to rerun. The "maximum window" 400 halves the chunk and is remembered in `limits.json`.
+  `--verify` compares `/overview` monthly totals (one call per month, any age) with the view `energy_daily`;
+  `--dry-run` needs no login and no cluster. Loading goes through `kubectl exec` psql
+  into a temp table and
+  `INSERT ... ON CONFLICT DO NOTHING`. The network policy allows 5432 from
+  `homeassistant` and `monitoring` and the CNPG operator.
 - **`require-resources`** (Kyverno `ValidatingPolicy`, CEL, `infrastructure/configs/kyverno`;
   Kyverno 1.20 no longer runs legacy `kyverno.io` ClusterPolicies and its chart
   refuses to upgrade while one exists, so write new policies as

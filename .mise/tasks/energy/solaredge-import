@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#MISE description="import the SolarEdge history into the energy TimescaleDB: old V1 responses from disk (--v1-dir), a portal file with 15-minute data for the gap (--portal-file), then Monitoring API V2 (OAuth: daily for the gap, 15 min for the last year); re-runnable, V2 responses are cached"
+#USAGE flag "--v1-dir <dir>" help "directory with the old V1 responses (converter/, battery/), loaded offline"
+#USAGE flag "--portal-file <file>" help "JSON from the one-off portal fetch: 15-minute data for the days V2 only has daily; V2's daily gap skips the days it covers"
+#USAGE flag "--no-v2" help "skip the V2 phase (only with --v1-dir)"
+#USAGE flag "--from <date>" help "V2 start day (YYYY-MM-DD), default: the day after the last V1 data point, else after the last one in the database"
+#USAGE flag "--to <date>" help "V2 last day (YYYY-MM-DD), default: today"
+#USAGE flag "--dry-run" help "no network, no database, no login: row counts, time ranges and the V2 requests that would be made"
+#USAGE flag "--fetch-only" help "fetch and cache the V2 responses, skip the database (V2 serves 15-minute data only for the last year, so grab it early)"
+#USAGE flag "--verify" help "compare the V2 monthly overview totals with the database (view energy_daily)"
+#USAGE flag "--cache-dir <dir>" help "cache (default ~/.cache/solaredge-import, V2 responses in v2/, never inside the repo)"
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+args=()
+[[ -n "${usage_v1_dir:-}" ]] && args+=(--v1-dir "$usage_v1_dir")
+[[ -n "${usage_portal_file:-}" ]] && args+=(--portal-file "$usage_portal_file")
+[[ "${usage_no_v2:-}" == true ]] && args+=(--no-v2)
+[[ -n "${usage_from:-}" ]] && args+=(--from "$usage_from")
+[[ -n "${usage_to:-}" ]] && args+=(--to "$usage_to")
+[[ "${usage_dry_run:-}" == true ]] && args+=(--dry-run)
+[[ "${usage_fetch_only:-}" == true ]] && args+=(--fetch-only)
+[[ "${usage_verify:-}" == true ]] && args+=(--verify)
+[[ -n "${usage_cache_dir:-}" ]] && args+=(--cache-dir "$usage_cache_dir")
+exec python3 -I "$root/.mise/lib/solaredge-import.py" "${args[@]}"

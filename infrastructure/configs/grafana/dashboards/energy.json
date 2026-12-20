@@ -1,0 +1,313 @@
+{
+  "id": null,
+  "uid": "energy",
+  "title": "Energy",
+  "tags": [
+    "energy"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Production and consumption per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "energy"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "energy"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH d AS (\n  SELECT $__timeGroup(time, '1d') AS time,\n    coalesce(sum(wh) FILTER (WHERE meter = 'production'), 0) AS production,\n    coalesce(sum(wh) FILTER (WHERE meter = 'consumption'), 0) AS consumption,\n    coalesce(sum(wh) FILTER (WHERE meter = 'feed_in'), 0) AS feed_in,\n    coalesce(sum(wh) FILTER (WHERE meter = 'purchased'), 0) AS purchased,\n    coalesce(sum(wh) FILTER (WHERE meter = 'battery_charge'), 0) AS battery_charge,\n    coalesce(sum(wh) FILTER (WHERE meter = 'battery_discharge'), 0) AS battery_discharge\n  FROM energy_15m\n  WHERE $__timeFilter(time)\n  GROUP BY 1\n)\nSELECT time,\n  production / 1000 AS \"Production\",\n  coalesce(nullif(consumption, 0), production + battery_discharge - battery_charge - feed_in + purchased) / 1000 AS \"Consumption\"\nFROM d ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Feed-in and purchase per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "energy"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "energy"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH d AS (\n  SELECT $__timeGroup(time, '1d') AS time,\n    coalesce(sum(wh) FILTER (WHERE meter = 'production'), 0) AS production,\n    coalesce(sum(wh) FILTER (WHERE meter = 'consumption'), 0) AS consumption,\n    coalesce(sum(wh) FILTER (WHERE meter = 'feed_in'), 0) AS feed_in,\n    coalesce(sum(wh) FILTER (WHERE meter = 'purchased'), 0) AS purchased,\n    coalesce(sum(wh) FILTER (WHERE meter = 'battery_charge'), 0) AS battery_charge,\n    coalesce(sum(wh) FILTER (WHERE meter = 'battery_discharge'), 0) AS battery_discharge\n  FROM energy_15m\n  WHERE $__timeFilter(time)\n  GROUP BY 1\n)\nSELECT time, feed_in / 1000 AS \"Feed-in\", purchased / 1000 AS \"Purchased\" FROM d ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Self-consumption rate",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "energy"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "energy"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "WITH d AS (\n  SELECT $__timeGroup(time, '1d') AS time,\n    coalesce(sum(wh) FILTER (WHERE meter = 'production'), 0) AS production,\n    coalesce(sum(wh) FILTER (WHERE meter = 'consumption'), 0) AS consumption,\n    coalesce(sum(wh) FILTER (WHERE meter = 'feed_in'), 0) AS feed_in,\n    coalesce(sum(wh) FILTER (WHERE meter = 'purchased'), 0) AS purchased,\n    coalesce(sum(wh) FILTER (WHERE meter = 'battery_charge'), 0) AS battery_charge,\n    coalesce(sum(wh) FILTER (WHERE meter = 'battery_discharge'), 0) AS battery_discharge\n  FROM energy_15m\n  WHERE $__timeFilter(time)\n  GROUP BY 1\n)\nSELECT time, (production - feed_in) / nullif(production, 0) AS \"Self-consumption\" FROM d WHERE production > 0 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1
+          },
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Battery state of charge",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "energy"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "energy"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT bucket AS time, v_avg AS \"State of charge\"\nFROM ltss_15m\nWHERE entity_id = 'sensor.solaredge_i1_b1_state_of_energy' AND $__timeFilter(bucket)\nUNION ALL\nSELECT time, soc_pct\nFROM solaredge_storage\nWHERE $__timeFilter(time)\n  AND time < (SELECT coalesce(min(bucket), 'infinity') FROM ltss_15m WHERE entity_id = 'sensor.solaredge_i1_b1_state_of_energy')\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Heat per day",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "energy"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "energy"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(time, '1d'), sum(wh) / 1000 AS \"Heat\"\nFROM energy_15m\nWHERE $__timeFilter(time) AND meter = 'heat'\nGROUP BY 1 ORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kwatth",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Power (15 minute average)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "energy"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "energy"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT bucket AS time, entity_id AS metric, v_avg AS value\nFROM ltss_15m\nWHERE $__timeFilter(bucket)\n  AND entity_id IN ('sensor.pv_power', 'sensor.solaredge_i1_m1_ac_power', 'sensor.evcc_home_power')\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

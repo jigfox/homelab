@@ -24,6 +24,13 @@ spec:
       containers:
         - image: homeassistant/home-assistant:2026.12.2
           name: homeassistant
+          env:
+            # LTSS database URL (ltss: in configuration.yaml)
+            - name: LTSS_DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: homeassistant-secrets
+                  key: LTSS_DB_URL
           volumeMounts:
             - mountPath: /config
               name: volume
@@ -217,6 +224,28 @@ spec:
             - mountPath: /config/install-hacs.sh
               name: config
               subPath: install-hacs.sh
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+        - command:
+            - sh
+            - /config/install-ltss.sh
+          image: alpine:3.25.1
+          name: install-ltss
+          volumeMounts:
+            - mountPath: /config
+              name: volume
+            - mountPath: /config/install-ltss.sh
+              name: config
+              subPath: install-ltss.sh
           resources:
             requests:
               cpu: 10m

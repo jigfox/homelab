@@ -1,0 +1,47 @@
+# Ingress allow-list: everything not listed here is dropped (egress is not
+# restricted). Ports are container ports. No HTTP: nothing here has a UI.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ingress
+  namespace: energy
+spec:
+  endpointSelector: {}
+  ingress:
+    # the schema CronJob, and streaming replication between the two instances
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: energy
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # the CNPG operator and the barman-cloud plugin: instance manager status
+    # (8000) and SQL (5432)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-system
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+            - port: "5432"
+              protocol: TCP
+    # LTSS in Home Assistant writes, Grafana (datasource `energy`) reads
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homeassistant
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    # metrics: CNPG exporter (VMPodScrape cnpg)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP

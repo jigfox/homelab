@@ -32,3 +32,14 @@ spec:
   instanceSelector:
     matchLabels:
       dashboards: grafana
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: energy
+  namespace: monitoring
+spec:
+  title: Energy
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana

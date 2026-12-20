@@ -1,0 +1,123 @@
+# TimescaleDB for the energy data (Home Assistant -> LTSS, SolarEdge import,
+# see "Energy" in CLAUDE.md): two CNPG instances with streaming replication,
+# each on its own single-replica Longhorn volume (longhorn-single).
+# The image is the CNPG standard operand image plus TimescaleDB (full
+# Timescale-licensed build, needed for compression and continuous
+# aggregates), toolkit and PostGIS; arm64 and amd64. PostGIS is only there
+# because LTSS tries `CREATE EXTENSION postgis` as its own (non-superuser)
+# role whenever the extension is available: it is created up front below.
+#
+# Recovery from the barman archive (the ObjectStore below): replace
+# bootstrap.initdb with bootstrap.recovery, see apps/immich/postgres.yaml and
+# the CNPG docs "Recovery".
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: energy-db
+  namespace: energy
+spec:
+  instances: 2
+  imageName: ghcr.io/imusmanmalik/timescaledb-postgis:18.7-3.7.0-202612141014-standard-trixie@sha256:5a562ee7c31433fab83fe387b7fae5ecdb51a6d92b116abaa3132b8316f3f64e
+  postgresql:
+    shared_preload_libraries:
+      - timescaledb
+    parameters:
+      timescaledb.telemetry_level: "off"
+  bootstrap:
+    initdb:
+      database: energy
+      # LTSS creates and owns its hypertable; as database owner the role may
+      # also create the continuous aggregate on it (the schema CronJob runs as
+      # this role)
+      owner: ltss
+      secret:
+        name: ltss-credentials
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS timescaledb
+        - CREATE EXTENSION IF NOT EXISTS postgis
+  managed:
+    roles:
+      # read-only role for Grafana; the schema CronJob grants SELECT
+      - name: grafana
+        ensure: present
+        login: true
+        passwordSecret:
+          name: grafana-credentials
+  storage:
+    size: 5Gi
+    storageClass: longhorn-single
+  # the instances may run on any node, but never two on the same one
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
+  resources:
+    requests:
+      cpu: 50m
+      memory: 512Mi
+    limits:
+      memory: 512Mi
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: energy-db-backup
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: energy-db-backup
+  namespace: energy
+spec:
+  # 30 days of base backups and WAL; the bucket keeps deleted objects another
+  # 30 days (see "SQLite apps run a litestream sidecar" in CLAUDE.md)
+  retentionPolicy: 30d
+  configuration:
+    destinationPath: s3://backup.${GATEWAY_DOMAIN}/cnpg/energy
+    endpointURL: https://s3.eu-central-2.wasabisys.com
+    s3Credentials:
+      accessKeyId:
+        name: energy-secrets
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: energy-secrets
+        key: AWS_SECRET_ACCESS_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  instanceSidecarConfiguration:
+    env:
+      # boto3 otherwise signs for us-east-1; the bucket is in eu-central-2
+      - name: AWS_DEFAULT_REGION
+        value: eu-central-2
+      # boto3 sends CRC checksums by default, which S3-compatible stores do not
+      # all accept
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+---
+# 02:50, after the Longhorn backups (01:30), the etcd backup (02:20) and the
+# Immich database backup (02:45), before the descheduler (03:00); six fields,
+# the first one is seconds
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: energy-db-daily
+  namespace: energy
+spec:
+  schedule: "0 50 2 * * *"
+  immediate: true
+  backupOwnerReference: self
+  method: plugin
+  cluster:
+    name: energy-db
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

@@ -1,0 +1,60 @@
+# Applies schema/*.sql (hypertables, entity_meter, the continuous aggregate and
+# view on LTSS's table, grants for Grafana) idempotently. A CronJob rather than
+# a one-off Job because LTSS creates its table only when Home Assistant first
+# connects, and the objects that depend on it have to wait for that; Flux also
+# cannot re-run a Job after its SQL changed. Runs as the database owner (role
+# ltss, also the owner of the ltss table). First run right after a change:
+# kubectl -n energy create job --from=cronjob/energy-schema energy-schema-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: energy-schema
+  namespace: energy
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: psql
+              # same image as the Cluster (psql 18); keep both tags in step
+              image: ghcr.io/imusmanmalik/timescaledb-postgis:18.7-3.7.0-202612141014-standard-trixie@sha256:5a562ee7c31433fab83fe387b7fae5ecdb51a6d92b116abaa3132b8316f3f64e
+              command: ["sh", "/schema/run.sh"]
+              env:
+                - name: PGHOST
+                  value: energy-db-rw
+                - name: PGDATABASE
+                  value: energy
+                - name: PGUSER
+                  value: ltss
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ltss-credentials
+                      key: password
+              volumeMounts:
+                - name: schema
+                  mountPath: /schema
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+          volumes:
+            - name: schema
+              configMap:
+                name: energy-schema
