@@ -519,7 +519,8 @@ only; the upgrade no longer calls them.
   database owner is the role `ltss` (it creates the `ltss` hypertable and may build
   the continuous aggregate on it), `grafana` is a read-only `managed.roles` entry;
   both passwords are `kubernetes.io/basic-auth` sops Secrets, copies of them are
-  `LTSS_DB_URL` in `homeassistant-secrets` and `energy-db-grafana` in `monitoring`
+  `LTSS_DB_URL` in `homeassistant-secrets` (scheme `postgresql+psycopg2://`: a bare
+  `postgresql://` makes SQLAlchemy 2.1 load psycopg 3, which the HA image lacks) and `energy-db-grafana` in `monitoring`
   (`infrastructure/configs/grafana/energy-db-secret.yaml`, read by the
   `GrafanaDatasource` `energy`, uid `energy`, `energy-db-r:5432`); keep the pairs in
   step. Home Assistant writes with **LTSS** (`freol35241/ltss`, pinned by the
