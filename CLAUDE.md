@@ -893,7 +893,9 @@ only; the upgrade no longer calls them.
   (`UI_CONFIG_DISABLED=true`, so the UI's settings pages are read-only): SMTP
   through `smtp.mailer.svc.cluster.local:25` without TLS or auth, email login
   codes on for users, off for admins (`EMAIL_LOGIN_CODES`,
-  `EMAIL_LOGIN_CODES_FOR_ADMINS`). Sign-in notification mails are a per-user
+  `EMAIL_LOGIN_CODES_FOR_ADMINS`). After signing in, people land on "My apps"
+  (`HOME_PAGE_URL=/settings/apps`); they cannot edit their own name, username or
+  email (`ALLOW_OWN_ACCOUNT_EDIT=false`), which come from the `PocketIDUser`s. Sign-in notification mails are a per-user
   preference, not an environment setting. Public like Immich (second parentRef,
   split DNS zone `id.${GATEWAY_DOMAIN}`); the Technitium zone (catalog member,
   TSIG key, update and transfer ACL, `overrideCatalogZoneTransfer`) is set up by

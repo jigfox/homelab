@@ -65,6 +65,13 @@ spec:
               value: "false"
             - name: ALLOW_USER_SIGNUPS
               value: disabled
+            # land on "My apps" after signing in
+            - name: HOME_PAGE_URL
+              value: /settings/apps
+            # names, usernames and emails come from the PocketIDUsers in git
+            # (jigfox/homelab-users); users cannot change them themselves
+            - name: ALLOW_OWN_ACCOUNT_EDIT
+              value: "false"
             - name: SMTP_ENABLED
               value: "true"
             - name: SMTP_HOST
