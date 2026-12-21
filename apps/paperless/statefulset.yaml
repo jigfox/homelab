@@ -149,7 +149,7 @@ spec:
             # provider_id is part of the callback path and of each SocialAccount.
             - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
               value: '{"openid_connect":{"OAUTH_PKCE_ENABLED":true,"SCOPE":["openid","profile","email","groups"],"APPS":[{"provider_id":"pocketid","name":"Pocket ID","client_id":"paperless","secret":"","settings":{"server_url":"https://id.${GATEWAY_DOMAIN}/.well-known/openid-configuration","token_auth_method":"client_secret_post"}}]}}'
-          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
           livenessProbe:
             failureThreshold: 3
             httpGet:
