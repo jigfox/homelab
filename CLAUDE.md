@@ -789,10 +789,13 @@ only; the upgrade no longer calls them.
   dump job is disabled (CNPG backs up). Settings are the plain-text config file
   `apps/immich/immich.json` (ConfigMap `immich-config`, `IMMICH_CONFIG_FILE`, the
   web UI's settings are then read-only); the initContainer `config` copies it to
-  an in-memory volume and adds `oauth.clientSecret` from the sops Secret key
-  `OAUTH_CLIENT_SECRET`. Login is OIDC only (Authelia client `immich`, authorization policy
-  `immich`: LDAP group `immich` only; claim `immich_role` is `admin` for
-  `cluster-admin` members, `user` otherwise); password login is off. Reachable from the internet through the public
+  an in-memory volume and adds `oauth.clientSecret` from the operator's Secret
+  `immich-oidc`. Login is OIDC only (Pocket-ID, `PocketIDClient` `immich`: group
+  `immich` only; claim `immich_role` is `admin` for `cluster-admin` members, a
+  custom claim of that group, no claim means `user`); password login is off.
+  Immich links an OAuth login to an existing user by email only if that user has
+  no `oauthId` yet; after a change of provider set `"user"."oauthId"` to the new
+  `sub` (the Pocket-ID user id) in `immich-db`. Reachable from the internet through the public
   Gateway (second parentRef, split DNS zone `immich.${GATEWAY_DOMAIN}`; OIDC is
   its own authentication). Break-glass (README "Common tasks"):
   `passwordLogin.enabled: true` in `apps/immich/immich.json`, restart the server, then
@@ -905,7 +908,7 @@ only; the upgrade no longer calls them.
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
   `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy),
   Mealie, openGym, Paperless, Technitium,
-  Audiobookshelf;
+  Audiobookshelf, Immich;
   the others still use Authelia until they move. An app that stores the identity it
   linked (issuer + `sub`) needs that link moved once: openGym (`oidc` of the user
   in `db.json`, edited with the app stopped; it never relinks by itself) and

@@ -1,0 +1,38 @@
+# Immich's login (apps/immich/immich.json; the server's initContainer adds the
+# client secret from the Secret immich-oidc). immich_role comes from the group
+# custom claim of cluster-admin (scope profile); without it Immich's default
+# role user applies.
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: immich
+  namespace: immich
+spec:
+  clientID: immich
+  name: Immich
+  launchURL: https://immich.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/immich.svg
+  callbackURLs:
+    - https://immich.${GATEWAY_DOMAIN}/auth/login
+    - https://immich.${GATEWAY_DOMAIN}/user-settings
+    # the mobile app's HTTPS redirect (Immich forwards it to
+    # app.immich:///oauth-callback, see mobileRedirectUri in immich.json)
+    - https://immich.${GATEWAY_DOMAIN}/api/oauth/mobile-redirect
+  allowedGroups:
+    - immich
+  secretName: immich-oidc
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: immich
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator

@@ -80,6 +80,8 @@ spec:
             limits:
               memory: 512Mi
         # renders the config: template from the ConfigMap plus the OAuth secret
+        # (written by the pocket-id operator, PocketIDClient immich in
+        # infrastructure/configs/pocket-id-clients)
         - name: config
           image: ghcr.io/immich-app/immich-server:v4.0.0
           command:
@@ -94,8 +96,8 @@ spec:
             - name: OAUTH_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: immich-secrets
-                  key: OAUTH_CLIENT_SECRET
+                  name: immich-oidc
+                  key: client-secret
           volumeMounts:
             - name: template
               mountPath: /template

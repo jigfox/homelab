@@ -10,3 +10,4 @@ resources:
   - ./paperless.yaml
   - ./technitium.yaml
   - ./audiobookshelf.yaml
+  - ./immich.yaml
