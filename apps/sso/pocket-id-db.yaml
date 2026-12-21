@@ -4,10 +4,16 @@
 # (FILE_BACKEND=database), so this database holds everything: users, groups,
 # clients, signing keys (encrypted with ENCRYPTION_KEY), logos.
 #
-# Recovery from the barman archive (the ObjectStore below): replace
-# bootstrap.initdb with bootstrap.recovery (source pocket-id-db-backup) and an
-# externalClusters entry using the barman-cloud plugin with the same
-# barmanObjectName, see the CNPG docs "Recovery" and the plugin's docs.
+# Recovery from the barman archive (the ObjectStore below), tested 2026-12-21
+# into a scratch namespace (latest state, same signing key with the same
+# ENCRYPTION_KEY): a Cluster with
+#   bootstrap.recovery: {source: origin, database: pocketid, owner: pocketid}
+#   externalClusters: [{name: origin, plugin: {name: barman-cloud.cloudnative-pg.io,
+#     parameters: {barmanObjectName: pocket-id-db-backup, serverName: pocket-id-db}}}]
+# plus a copy of the ObjectStore and its credentials in that namespace, and no
+# WAL archiving of its own while it shares the destination path. serverName is
+# needed as soon as the new Cluster has another name. Without ENCRYPTION_KEY the
+# restored signing keys and secrets cannot be decrypted.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
