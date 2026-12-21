@@ -375,7 +375,8 @@ only; the upgrade no longer calls them.
   Which Gateway the traffic uses is visible in Envoy's metrics: the Cilium
   chart's `envoy.prometheus.serviceMonitor` scrapes cilium-envoy (9964, allowed
   by the host firewall), and the VMRule `sso-origin`
-  (`infrastructure/configs/monitoring`) records `sso:envoy_upstream_rq:rate5m`,
+  (`infrastructure/configs/monitoring`) records, for Pocket-ID
+  (`sso_pocket-id_1411`), `sso:envoy_upstream_rq:rate5m`,
   `sso:envoy_upstream_rx_bytes:rate5m` and `sso:envoy_upstream_tx_bytes:rate5m`
   with `origin` `internal` (Gateway `cilium`) or `external` (`public`). Other
   Envoy upstream clusters are named

@@ -238,12 +238,18 @@ data:
           app: headlamp
           podSelector: app.kubernetes.io/name=headlamp
     - Access:
-      - Authelia:
-          href: https://sso.${GATEWAY_DOMAIN}
-          icon: authelia
+      - Pocket ID:
+          href: https://id.${GATEWAY_DOMAIN}
+          icon: pocket-id
           namespace: sso
-          app: authelia
-          podSelector: app.kubernetes.io/name=authelia
+          app: pocket-id
+          podSelector: app.kubernetes.io/name=pocket-id
+      - Tinyauth:
+          href: https://auth.${GATEWAY_DOMAIN}
+          icon: tinyauth
+          namespace: sso
+          app: tinyauth
+          podSelector: app.kubernetes.io/name=tinyauth
       - lldap:
           href: https://ldap.${GATEWAY_DOMAIN}
           icon: mdi-account-group
