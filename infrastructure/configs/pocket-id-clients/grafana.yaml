@@ -1,0 +1,31 @@
+# Grafana's login (infrastructure/configs/grafana/grafana.yaml reads client-id
+# and client-secret from the Secret grafana-oidc)
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: grafana
+  namespace: monitoring
+spec:
+  clientID: grafana
+  name: Grafana
+  callbackURLs:
+    - https://grafana.${GATEWAY_DOMAIN}/login/generic_oauth
+  pkce: true
+  allowedGroups:
+    - cluster-admin
+  secretName: grafana-oidc
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator

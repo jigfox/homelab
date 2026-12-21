@@ -705,9 +705,11 @@ only; the upgrade no longer calls them.
   optionally at `/etc/healthchecks`; hence its own `GitRepository`
   `homelab-healthchecks` (public repo, only `healthchecks/`) and `monitoring`
   in the chart's `runner.serviceAccount.allowedNamespaces`. The project API
-  key is the sops Secret `healthchecks-credentials`. Grafana logs in only through Authelia (native OIDC, client
-  `grafana`, secret in `grafana-oauth`); LDAP group `cluster-admin` maps to
-  Admin, everyone else is refused. Grafana is also the alerting UI (vmalert rules
+  key is the sops Secret `healthchecks-credentials`. Grafana logs in only through Pocket-ID (native OIDC,
+  `PocketIDClient` `grafana` in `infrastructure/configs/pocket-id-clients`, whose
+  Secret `grafana-oidc` in `monitoring` the instance reads as
+  `GF_AUTH_GENERIC_OAUTH_CLIENT_ID`/`_SECRET`); group `cluster-admin` maps to
+  Admin, everyone else is refused (also by the client's allowed groups). Grafana is also the alerting UI (vmalert rules
   via the VictoriaMetrics datasource, silences via the Alertmanager one).
   vmui (`prometheus.`), vmalert and Alertmanager (`alerts.`) sit behind the
   gateway's Tinyauth ExternalAuth (`ui-routes.yaml`, `cluster-admin` only); keep

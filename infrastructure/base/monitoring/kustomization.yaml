@@ -5,7 +5,6 @@ resources:
   - ./release-prometheus-operator-crds.yaml
   - ./release.yaml
   - ./grafana-route.yaml
-  - ./grafana-oauth-secret.yaml
   - ./ui-routes.yaml
   - ./restic-exporter-secret.yaml
   - ./restic-exporter.yaml

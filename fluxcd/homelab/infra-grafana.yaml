@@ -5,11 +5,13 @@ metadata:
   namespace: flux-system
 spec:
   # the Grafana CRs need the operator's CRDs; the instance reads the
-  # grafana-oauth Secret and the datasources of infra-monitoring
+  # grafana-oidc Secret (pocket-id operator) and the datasources of
+  # infra-monitoring
   dependsOn:
     - name: infrastructure
     - name: infra-grafana-operator
     - name: infra-monitoring
+    - name: infra-pocket-id-clients
   interval: 1h
   prune: true
   path: ./infrastructure/configs/grafana

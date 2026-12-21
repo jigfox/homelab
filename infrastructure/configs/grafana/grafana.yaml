@@ -1,8 +1,9 @@
 # The Grafana instance, run by grafana-operator. Stateless on purpose: the
 # operator re-applies every datasource, folder and dashboard CR after a restart,
 # so UI edits are lost (export the JSON and commit it instead).
-# Login only through Authelia (client `grafana` in apps/sso); members of the
-# LDAP group cluster-admin become Admin, everyone else is refused. The operator
+# Login only through Pocket-ID (PocketIDClient `grafana` in
+# infrastructure/configs/pocket-id-clients, Secret grafana-oidc); members of the
+# group cluster-admin become Admin, everyone else is refused. The operator
 # itself uses the admin Secret it generates (grafana-admin-credentials) for its
 # API calls, which basic auth still allows with the login form off.
 apiVersion: grafana.integreatly.org/v1beta1
@@ -24,16 +25,16 @@ spec:
     auth:
       disable_login_form: "true"
       oauth_auto_login: "true"
-      signout_redirect_url: https://sso.${GATEWAY_DOMAIN}/logout
+      signout_redirect_url: https://id.${GATEWAY_DOMAIN}/api/oidc/end-session
     auth.generic_oauth:
       enabled: "true"
-      name: Authelia
-      client_id: grafana
-      # client_secret comes from GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+      name: Pocket ID
+      # client_id and client_secret come from GF_AUTH_GENERIC_OAUTH_CLIENT_ID
+      # and _SECRET (Secret grafana-oidc, written by the pocket-id operator)
       scopes: openid profile email groups
-      auth_url: https://sso.${GATEWAY_DOMAIN}/api/oidc/authorization
-      token_url: https://sso.${GATEWAY_DOMAIN}/api/oidc/token
-      api_url: https://sso.${GATEWAY_DOMAIN}/api/oidc/userinfo
+      auth_url: https://id.${GATEWAY_DOMAIN}/authorize
+      token_url: https://id.${GATEWAY_DOMAIN}/api/oidc/token
+      api_url: https://id.${GATEWAY_DOMAIN}/api/oidc/userinfo
       auth_style: InHeader
       use_pkce: "true"
       login_attribute_path: preferred_username
@@ -51,9 +52,17 @@ spec:
         spec:
           containers:
             - name: grafana
-              envFrom:
-                - secretRef:
-                    name: grafana-oauth
+              env:
+                - name: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: grafana-oidc
+                      key: client-id
+                - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: grafana-oidc
+                      key: client-secret
               resources:
                 requests:
                   cpu: 50m
