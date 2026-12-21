@@ -319,6 +319,15 @@ spec:
                 caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
                 serverName: kubernetes
               max_scrape_size: 64MiB
+              # per-resource histograms no rule or dashboard reads, ~150k of
+              # ~490k active series; they pushed vmsingle past its 2Gi limit
+              # (OOMKilled). Kept: apiserver_request_duration_seconds (API
+              # server dashboard) and apiserver_request_sli_duration_seconds
+              # (SLO rules).
+              metricRelabelConfigs:
+                - action: drop
+                  sourceLabels: [__name__]
+                  regex: (etcd_request_duration_seconds|apiserver_(watch_events_dispatch_duration_seconds|request_body_size_bytes|watch_list_duration_seconds|storage_list_duration_seconds|watch_cache_read_wait_seconds|watch_cache_initialization_duration_seconds|response_sizes|watch_events_sizes))_bucket
     kubelet:
       vmScrape:
         spec:
