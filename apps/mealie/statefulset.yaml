@@ -35,14 +35,21 @@ spec:
             - name: OIDC_SIGNUP_ENABLED
               value: "true"
             - name: OIDC_CONFIGURATION_URL
-              value: https://sso.${GATEWAY_DOMAIN}/.well-known/openid-configuration
+              value: https://id.${GATEWAY_DOMAIN}/.well-known/openid-configuration
+            - name: OIDC_PROVIDER_NAME
+              value: Pocket ID
+            # client id and secret are written by the pocket-id operator
+            # (PocketIDClient mealie in infrastructure/configs/pocket-id-clients)
             - name: OIDC_CLIENT_ID
-              value: mealie
+              valueFrom:
+                secretKeyRef:
+                  name: mealie-oidc
+                  key: client-id
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: mealie-secrets
-                  key: OIDC_CLIENT_SECRET
+                  name: mealie-oidc
+                  key: client-secret
             - name: OIDC_AUTO_REDIRECT
               value: "false"
             - name: OIDC_ADMIN_GROUP

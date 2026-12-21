@@ -5,3 +5,4 @@ resources:
   - ./tinyauth.yaml
   - ./grafana.yaml
   - ./knx.yaml
+  - ./mealie.yaml

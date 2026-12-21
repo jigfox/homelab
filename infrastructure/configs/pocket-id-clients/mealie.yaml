@@ -1,0 +1,34 @@
+# Mealie's login (apps/mealie/statefulset.yaml reads client-id and
+# client-secret from the Secret mealie-oidc)
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: mealie
+  namespace: mealie
+spec:
+  clientID: mealie
+  name: Mealie
+  launchURL: https://mealie.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/mealie.svg
+  callbackURLs:
+    - https://mealie.${GATEWAY_DOMAIN}/login
+  pkce: true
+  allowedGroups:
+    - mealie
+    - mealie-admins
+  secretName: mealie-oidc
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: mealie
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator

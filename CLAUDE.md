@@ -901,7 +901,8 @@ only; the upgrade no longer calls them.
   /app/pocket-id one-time-access-token <username>` (or the setup page), register
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
-  `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy);
+  `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy),
+  Mealie;
   the others still use Authelia until they move. Each client sets `launchURL` (Pocket-ID's "My apps"
   page) and `logoURL` from the dashboard-icons collection on jsDelivr, pinned to a
   commit (`cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@<sha>/svg/<app>.svg`);
