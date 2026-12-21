@@ -1,7 +1,8 @@
 # Tinyauth: forward auth for the Gateway's ExternalAuth filter, login only via
 # Pocket-ID. Every protected host needs an app rule below (policy deny).
 # Under policy deny an empty list refuses instead of abstaining, so every app
-# also needs users.allow /.+/ (any user); the group rule then decides.
+# also needs oauth.whitelist /.+/ (any email; users.allow is only for local
+# users); the group rule then decides.
 appUrl: https://auth.${GATEWAY_DOMAIN}
 labelProvider: none
 database:
@@ -51,65 +52,56 @@ apps:
   alerts:
     config:
       domain: alerts.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   home:
     config:
       domain: home.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   krr:
     config:
       domain: krr.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   ldap:
     config:
       domain: ldap.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   longhorn:
     config:
       domain: longhorn.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   music:
     config:
       domain: music.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   nodered:
     config:
       domain: node-red.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   prometheus:
     config:
       domain: prometheus.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
   vmalert:
     config:
       domain: vmalert.${GATEWAY_DOMAIN}
-    users:
-      allow: /.+/
     oauth:
+      whitelist: /.+/
       groups: cluster-admin
 ui:
   title: Homelab
