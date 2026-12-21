@@ -19,24 +19,28 @@ spec:
           name: krr
           port: 80
           weight: 1
-      # authelia decides per request (access_control: group cluster-admin)
+      # tinyauth decides per request: its app rule for this host, group cluster-admin
       filters:
         - type: ExternalAuth
           externalAuth:
             protocol: HTTP
             backendRef:
-              name: authelia
+              name: tinyauth
               namespace: sso
-              port: 80
+              port: 8080
             http:
-              path: /api/authz/ext-authz/
+              # tinyauth's nginx sidecar turns this into forward auth
+              # (apps/sso/tinyauth-ext-authz.conf); it sets X-Forwarded-Host/-Uri
+              # itself, so never pass them from the client
+              path: /ext-authz
               allowedHeaders:
                 - accept
                 - authorization
                 - cookie
-                - proxy-authorization
+                - user-agent
                 - x-forwarded-proto
-              # without this list the gateway copies every header of authelia's
+                - x-forwarded-for
+              # without this list the gateway copies every header of the auth backend's
               # answer into the request, Content-Length: 0 included, and POST
               # bodies never reach the backend
               allowedResponseHeaders:

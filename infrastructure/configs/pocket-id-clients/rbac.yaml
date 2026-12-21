@@ -1,0 +1,14 @@
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: sso
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator

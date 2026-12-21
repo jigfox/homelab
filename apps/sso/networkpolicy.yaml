@@ -12,7 +12,7 @@ spec:
     # authelia to lldap
     - fromEndpoints:
         - {}
-    # authelia, the lldap UI and pocket-id via the Gateway
+    # authelia, the lldap UI, pocket-id and tinyauth via the Gateway
     - fromEntities:
         - ingress
       toPorts:
@@ -23,15 +23,19 @@ spec:
               protocol: TCP
             - port: "1411"
               protocol: TCP
+            - port: "3000"
+              protocol: TCP
     # The Gateway's ExternalAuth calls come from Envoy's node, not with the
-    # "ingress" identity: host when it runs next to authelia, remote-node
-    # otherwise
+    # "ingress" identity: host when it runs next to authelia or tinyauth (its nginx),
+    # remote-node otherwise
     - fromEntities:
         - host
         - remote-node
       toPorts:
         - ports:
             - port: "9091"
+              protocol: TCP
+            - port: "8080"
               protocol: TCP
     # metrics: litestream (VMPodScrape litestream), CNPG exporter of
     # pocket-id-db (VMPodScrape cnpg)

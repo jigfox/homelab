@@ -1,4 +1,5 @@
-# lets HTTPRoutes in these namespaces use authelia as their ExternalAuth backend
+# lets HTTPRoutes in these namespaces use authelia or tinyauth as their
+# ExternalAuth backend
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
@@ -25,3 +26,6 @@ spec:
     - group: ""
       kind: Service
       name: authelia
+    - group: ""
+      kind: Service
+      name: tinyauth

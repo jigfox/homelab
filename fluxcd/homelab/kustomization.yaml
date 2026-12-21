@@ -39,6 +39,7 @@ resources:
   - ./users.yaml
   - ./infra-pocket-id-operator.yaml
   - ./infra-pocket-id-groups.yaml
+  - ./infra-pocket-id-clients.yaml
   - ./users-pocket-id.yaml
   - ./infra-technitium-operator.yaml
   - ./infra-technitium-config.yaml

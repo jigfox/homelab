@@ -1,0 +1,19 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-pocket-id-clients
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infrastructure
+    - name: infra-pocket-id-operator
+  interval: 1h
+  prune: true
+  path: ./infrastructure/configs/pocket-id-clients
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets

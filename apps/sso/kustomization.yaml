@@ -16,3 +16,13 @@ resources:
   - ./pocket-id.yaml
   - ./httproute-pocket-id.yaml
   - ./networkpolicy.yaml
+  - ./tinyauth.yaml
+configMapGenerator:
+  - name: tinyauth-config
+    namespace: sso
+    files:
+      - tinyauth.yml
+  - name: tinyauth-ext-authz
+    namespace: sso
+    files:
+      - default.conf=tinyauth-ext-authz.conf

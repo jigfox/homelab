@@ -1,0 +1,91 @@
+# Tinyauth: forward auth for the Gateway's ExternalAuth filter, login only via
+# Pocket-ID. Every protected host needs an app rule below (policy deny).
+appUrl: https://auth.${GATEWAY_DOMAIN}
+labelProvider: none
+database:
+  driver: sqlite
+  path: /data/tinyauth.db
+analytics:
+  enabled: false
+resources:
+  enabled: false
+oidc:
+  privateKeyPath: /data/oidc_key
+  publicKeyPath: /data/oidc_key.pub
+auth:
+  secureCookie: true
+  # the Gateway's Envoy runs in the host network
+  trustedProxies:
+    - 10.244.0.0/16
+    - fd00:10:244::/48
+    - ${LAN_SUBNET}
+  acls:
+    policy: deny
+oauth:
+  autoRedirect: pocketid
+  providers:
+    pocketid:
+      name: Pocket ID
+      clientId: tinyauth
+      clientSecretFile: /secrets/oidc/client-secret
+      # browser-facing
+      authUrl: https://id.${GATEWAY_DOMAIN}/authorize
+      # in-cluster
+      tokenUrl: http://pocket-id.sso.svc.cluster.local:1411/api/oidc/token
+      userinfoUrl: http://pocket-id.sso.svc.cluster.local:1411/api/oidc/userinfo
+      redirectUrl: https://auth.${GATEWAY_DOMAIN}/api/oauth/callback/pocketid
+      scopes: [openid, email, profile, groups]
+      claims:
+        username: preferred_username
+        email: email
+        name: name
+        groups: groups
+apps:
+  alerts:
+    config:
+      domain: alerts.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  home:
+    config:
+      domain: home.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  krr:
+    config:
+      domain: krr.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  ldap:
+    config:
+      domain: ldap.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  longhorn:
+    config:
+      domain: longhorn.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  music:
+    config:
+      domain: music.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  nodered:
+    config:
+      domain: node-red.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  prometheus:
+    config:
+      domain: prometheus.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+  vmalert:
+    config:
+      domain: vmalert.${GATEWAY_DOMAIN}
+    oauth:
+      groups: cluster-admin
+ui:
+  title: Homelab
+  warningsEnabled: false

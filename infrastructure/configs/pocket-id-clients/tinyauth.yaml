@@ -1,0 +1,15 @@
+# Tinyauth's login through Pocket-ID (apps/sso/tinyauth.yml); the Secret
+# tinyauth-oidc is mounted by the tinyauth Deployment
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: tinyauth
+  namespace: sso
+spec:
+  clientID: tinyauth
+  name: Tinyauth
+  callbackURLs:
+    - https://auth.${GATEWAY_DOMAIN}/api/oauth/callback/pocketid
+  allowedGroups:
+    - cluster-admin
+  secretName: tinyauth-oidc
