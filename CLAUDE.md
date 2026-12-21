@@ -908,7 +908,9 @@ only; the upgrade no longer calls them.
   `deny` plus one `apps` entry per protected host (exact domain, group
   `cluster-admin`): a host without an entry is refused. Deny also applies to
   the login itself: the provider's email `whitelist` is `/.+/`, otherwise every
-  login is refused ("Email not whitelisted"). Login only through
+  login is refused ("Email not whitelisted"). Likewise every app entry needs `users.allow:
+  /.+/` next to its `oauth.groups`, otherwise the user check refuses before the
+  group check runs. Login only through
   Pocket-ID (`autoRedirect`, the `PocketIDClient` `tinyauth` in
   `infrastructure/configs/pocket-id-clients`, group `cluster-admin`; its Secret
   `tinyauth-oidc` is mounted, so the pod waits for the operator). Sessions are in
