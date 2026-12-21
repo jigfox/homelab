@@ -61,7 +61,7 @@ spec:
               memory: 128Mi
       containers:
         - name: evcc
-          image: evcc/evcc:0.321.0
+          image: evcc/evcc:0.321.1
           envFrom:
             - secretRef:
                 name: evcc-env
