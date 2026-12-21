@@ -4,3 +4,4 @@ resources:
   - ./rbac.yaml
   - ./tinyauth.yaml
   - ./grafana.yaml
+  - ./knx.yaml

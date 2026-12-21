@@ -59,7 +59,7 @@ spec:
           image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
           args:
             - --provider=oidc
-            - --oidc-issuer-url=https://sso.${GATEWAY_DOMAIN}
+            - --oidc-issuer-url=https://id.${GATEWAY_DOMAIN}
             - --redirect-url=https://knx.${GATEWAY_DOMAIN}/oauth2/callback
             - --code-challenge-method=S256
             - --scope=openid email profile groups
@@ -72,11 +72,13 @@ spec:
             - --http-address=0.0.0.0:4180
             - --upstream=http://127.0.0.1:8080
           env:
+            # written by the pocket-id operator (PocketIDClient knx in
+            # infrastructure/configs/pocket-id-clients)
             - name: OAUTH2_PROXY_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: knx-editor-secrets
-                  key: OAUTH2_PROXY_CLIENT_SECRET
+                  name: knx-oidc
+                  key: client-secret
             - name: OAUTH2_PROXY_COOKIE_SECRET
               valueFrom:
                 secretKeyRef:

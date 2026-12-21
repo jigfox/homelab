@@ -900,6 +900,9 @@ only; the upgrade no longer calls them.
   hand, not in git. First admin: `kubectl -n sso exec deploy/pocket-id --
   /app/pocket-id one-time-access-token <username>` (or the setup page), register
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
+  Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
+  `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy);
+  the others still use Authelia until they move.
 - **Tinyauth** (`apps/sso/tinyauth.yaml`, `auth.${GATEWAY_DOMAIN}`, internal only,
   no public route): forward auth for the Gateway's ExternalAuth filter, replacing
   Authelia's `access_control` (every protected route uses it except the lldap UI,
