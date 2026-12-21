@@ -847,7 +847,9 @@ only; the upgrade no longer calls them.
   skipped; a non-admin without the claim is refused). So a user is
   auto-registered on the first SSO login with the kids' rights, and rights set in
   the ABS UI are overwritten at the next login. A new library for kids needs its
-  UUID in the mapping; an adult needs an ABS admin account. The mapping replaces
+  UUID in the mapping (compact JSON, at most 255 characters: room for about one
+  more UUID; beyond that move it to a custom claim of the group `audiobookshelf`
+  and map it with `customClaim`); an adult needs an ABS admin account. The mapping replaces
   Pocket-ID's built-in claims for this client, so it also lists
   `preferred_username`, `name` and `email`. The users go in `jigfox/homelab-users`
   with the group `audiobookshelf`. Homepage has a link only, no widget.

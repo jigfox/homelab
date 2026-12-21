@@ -44,7 +44,8 @@ spec:
       idToken: true
       userInfo: true
     - claim: abs_permissions
-      static: '{"canDownload": true, "canUpload": false, "canDelete": false, "canUpdate": false, "canAccessExplicitContent": false, "canAccessAllLibraries": false, "canAccessAllTags": true, "canCreateEReader": false, "allowedLibraries": ["c39e17bf-50da-475e-804c-66be33cd02e9"]}'
+      # compact JSON: Pocket-ID allows at most 255 characters per value
+      static: '{"canDownload":true,"canUpload":false,"canDelete":false,"canUpdate":false,"canAccessExplicitContent":false,"canAccessAllLibraries":false,"canAccessAllTags":true,"canCreateEReader":false,"allowedLibraries":["c39e17bf-50da-475e-804c-66be33cd02e9"]}'
       scopes: [profile]
       idToken: true
       userInfo: true
