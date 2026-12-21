@@ -83,7 +83,7 @@ spec:
         # (written by the pocket-id operator, PocketIDClient immich in
         # infrastructure/configs/pocket-id-clients)
         - name: config
-          image: ghcr.io/immich-app/immich-server:v4.0.0
+          image: ghcr.io/immich-app/immich-server:v4.0.1
           command:
             - node
             - -e
@@ -114,7 +114,7 @@ spec:
             allowPrivilegeEscalation: false
       containers:
         - name: server
-          image: ghcr.io/immich-app/immich-server:v4.0.0
+          image: ghcr.io/immich-app/immich-server:v4.0.1
           env:
             - name: IMMICH_CONFIG_FILE
               value: /config/immich.json
