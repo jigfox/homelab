@@ -21,27 +21,29 @@ spec:
           name: longhorn-frontend
           port: 80
           weight: 1
-      # authelia decides per request (access_control: group cluster-admin);
-      # unauthenticated requests get its redirect to the sso portal
+      # tinyauth decides per request (its app rule for this host: group
+      # cluster-admin); unauthenticated browsers get its redirect to the login
       filters:
         - type: ExternalAuth
           externalAuth:
             protocol: HTTP
             backendRef:
-              name: authelia
+              name: tinyauth
               namespace: sso
-              port: 80
+              port: 8080
             http:
-              # envoy appends the request path to this prefix
-              path: /api/authz/ext-authz/
-              # accept decides between authelia's 302 (browser) and 401
+              # tinyauth's nginx sidecar turns this into forward auth
+              # (apps/sso/tinyauth-ext-authz.conf); it sets X-Forwarded-Host/-Uri
+              # itself, so never pass them from the client
+              path: /ext-authz
               allowedHeaders:
                 - accept
                 - authorization
                 - cookie
-                - proxy-authorization
+                - user-agent
                 - x-forwarded-proto
-              # without this list the gateway copies every header of authelia's
+                - x-forwarded-for
+              # without this list the gateway copies every header of the auth backend's
               # answer into the request, Content-Length: 0 included, and POST
               # bodies never reach the backend
               allowedResponseHeaders:

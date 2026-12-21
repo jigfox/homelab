@@ -45,25 +45,29 @@ spec:
           name: node-red
           port: 80
           weight: 1
-      # node-red has no adminAuth of its own: authelia decides per request
-      # (access_control: group cluster-admin)
+      # node-red has no adminAuth of its own: tinyauth decides per request
+      # (its app rule for this host: group cluster-admin)
       filters:
         - type: ExternalAuth
           externalAuth:
             protocol: HTTP
             backendRef:
-              name: authelia
+              name: tinyauth
               namespace: sso
-              port: 80
+              port: 8080
             http:
-              path: /api/authz/ext-authz/
+              # tinyauth's nginx sidecar turns this into forward auth
+              # (apps/sso/tinyauth-ext-authz.conf); it sets X-Forwarded-Host/-Uri
+              # itself, so never pass them from the client
+              path: /ext-authz
               allowedHeaders:
                 - accept
                 - authorization
                 - cookie
-                - proxy-authorization
+                - user-agent
                 - x-forwarded-proto
-              # without this list the gateway copies every header of authelia's
+                - x-forwarded-for
+              # without this list the gateway copies every header of the auth backend's
               # answer into the request, Content-Length: 0 included, and POST
               # bodies never reach the backend
               allowedResponseHeaders:
@@ -97,25 +101,29 @@ spec:
           name: music-assistant
           port: 8095
           weight: 1
-      # Music Assistant has its own login, but no SSO: authelia gates the route first
-      # (access_control: group cluster-admin)
+      # Music Assistant has its own login, but no SSO: tinyauth gates the route first
+      # (its app rule for this host: group cluster-admin)
       filters:
         - type: ExternalAuth
           externalAuth:
             protocol: HTTP
             backendRef:
-              name: authelia
+              name: tinyauth
               namespace: sso
-              port: 80
+              port: 8080
             http:
-              path: /api/authz/ext-authz/
+              # tinyauth's nginx sidecar turns this into forward auth
+              # (apps/sso/tinyauth-ext-authz.conf); it sets X-Forwarded-Host/-Uri
+              # itself, so never pass them from the client
+              path: /ext-authz
               allowedHeaders:
                 - accept
                 - authorization
                 - cookie
-                - proxy-authorization
+                - user-agent
                 - x-forwarded-proto
-              # without this list the gateway copies every header of authelia's
+                - x-forwarded-for
+              # without this list the gateway copies every header of the auth backend's
               # answer into the request, Content-Length: 0 included, and POST
               # bodies never reach the backend
               allowedResponseHeaders:

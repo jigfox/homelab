@@ -95,9 +95,9 @@ without their own SSO get the ExternalAuth filter to Tinyauth (copy
 `apps/sso/tinyauth.yml` and, outside `sso`, their namespace in
 `apps/sso/referencegrant-authz.yaml`. Envoy sends the ExternalAuth call from
 its node, so the `sso` policy allows `host` and `remote-node` on tinyauth's
-8080 (its nginx sidecar). Routes not
-yet migrated still use the authelia filter (its `access_control` rule, backend
-`authelia:80`, path `/api/authz/ext-authz/`).
+8080 (its nginx sidecar). Only the lldap UI (`ldap.`) still uses the authelia
+filter (its `access_control` rule, backend `authelia:80`, path
+`/api/authz/ext-authz/`); it goes away with lldap.
 
 To make an app reachable from the internet, see the public Gateway under
 "Cluster facts": label its namespace `homelab/public-routes: "true"`, add a
@@ -306,8 +306,8 @@ only; the upgrade no longer calls them.
   for volumes that replicate in the application (CNPG); it is not strict-local on
   purpose, so the drain policy can still evict the single replica. Its volumes are
   in the group `default` too, i.e. also in the Longhorn backups.
-  The UI at `longhorn.${GATEWAY_DOMAIN}` is behind the gateway's Authelia
-  ExternalAuth, restricted to the LDAP group `cluster-admin`; its HTTPRoute is
+  The UI at `longhorn.${GATEWAY_DOMAIN}` is behind the gateway's Tinyauth
+  ExternalAuth, restricted to the group `cluster-admin`; its HTTPRoute is
   still called `registry-route` because it was adopted under that name.
 - **Public Gateway** (`public` in `gateway-default`,
   `infrastructure/base/gateway/public.yaml`): the only internet-facing entry
@@ -615,8 +615,8 @@ only; the upgrade no longer calls them.
   plugin DaemonSet from the `GpuDevicePlugin` CR, which has no `resources`
   field, so it can't be templated; the operator and NFD do carry resources).
 - **Homepage** (`apps/homepage`, `home.${GATEWAY_DOMAIN}`): the start page, behind
-  the gateway's Authelia ExternalAuth (group `cluster-admin`, domain rule in
-  `apps/sso`, ReferenceGrant for the `homepage` namespace). Config is the
+  the gateway's Tinyauth ExternalAuth (group `cluster-admin`, app rule in
+  `apps/sso/tinyauth.yml`, ReferenceGrant for the `homepage` namespace). Config is the
   ConfigMap `homepage` (static links per HTTPRoute host, Kubernetes widget in
   `mode: cluster`, evcc and `prometheusmetric` widgets against VMSingle); edits
   need a pod restart (subPath mounts). Every widget target must allow the
@@ -631,9 +631,9 @@ only; the upgrade no longer calls them.
 - **KRR** (`infra-krr`, namespace `krr`) replaces Goldilocks/VPA. A Deployment
   runs `krr simple` against VMSingle (14d history, CPU p95, memory max + 15%)
   once a day, writes an HTML report to an emptyDir and serves it with nginx at
-  `krr.${GATEWAY_DOMAIN}`, behind the gateway's Authelia ExternalAuth (group
-  `cluster-admin`, domain rule in `apps/sso`, ReferenceGrant for the `krr`
-  namespace). Locally `mise run krr [args]` port-forwards VMSingle and runs
+  `krr.${GATEWAY_DOMAIN}`, behind the gateway's Tinyauth ExternalAuth (group
+  `cluster-admin`, app rule in `apps/sso/tinyauth.yml`, ReferenceGrant for the
+  `krr` namespace). Locally `mise run krr [args]` port-forwards VMSingle and runs
   `krr simple` (krr cannot discover it itself). The mise pin is 1.29.0 because
   the macOS binaries of 1.30+ crash on start; the image is 1.31.1. krr skips
   only `kube-system`.
@@ -710,7 +710,7 @@ only; the upgrade no longer calls them.
   Admin, everyone else is refused. Grafana is also the alerting UI (vmalert rules
   via the VictoriaMetrics datasource, silences via the Alertmanager one).
   vmui (`prometheus.`), vmalert and Alertmanager (`alerts.`) sit behind the
-  gateway's Authelia ExternalAuth (`ui-routes.yaml`, `cluster-admin` only); keep
+  gateway's Tinyauth ExternalAuth (`ui-routes.yaml`, `cluster-admin` only); keep
   the chart's own `route` blocks disabled.
   Flux: kube-state-metrics exports every Flux object as `gotk_resource_info`
   (`customResourceState` plus `rbac.extraRules` in its chart values, config from
@@ -858,8 +858,8 @@ only; the upgrade no longer calls them.
   "Anyone on the same network"). Like matter it has the `macvlan-dhcp` LAN interface, so
   it discovers the speakers by mDNS and pushes the audio to them. PVC `music-assistant`
   (`longhorn`, 5Gi) on `/data` plus restic sidecar (host `music-assistant`, minute 44,
-  check Thursdays 05:30). The route is behind the gateway's Authelia ExternalAuth
-  (`cluster-admin`, domain rule in `apps/sso`); MA has its own login, no SSO. The ABS
+  check Thursdays 05:30). The route is behind the gateway's Tinyauth ExternalAuth
+  (`cluster-admin`, app rule in `apps/sso/tinyauth.yml`); MA has its own login, no SSO. The ABS
   provider (`http://audiobookshelf.audiobookshelf`, the network policy there allows
   `homeassistant`) logs in with an ABS API key of the local ABS user `kids-box` (library
   Kinder only), so ABS password login stays off; all NFC cards share that user's
@@ -900,8 +900,8 @@ only; the upgrade no longer calls them.
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
 - **Tinyauth** (`apps/sso/tinyauth.yaml`, `auth.${GATEWAY_DOMAIN}`, internal only,
   no public route): forward auth for the Gateway's ExternalAuth filter, replacing
-  Authelia's `access_control` (migration in progress: only `krr` is switched, the
-  other protected routes still use Authelia). `ghcr.io/tinyauthapp/tinyauth`
+  Authelia's `access_control` (every protected route uses it except the lldap UI,
+  which goes away with lldap). `ghcr.io/tinyauthapp/tinyauth`
   (distroless, tag and digest). The config is the file `apps/sso/tinyauth.yml`,
   turned into a hashed ConfigMap by the `configMapGenerator` in
   `apps/sso/kustomization.yaml`, so a change restarts the pod. ACL policy is
