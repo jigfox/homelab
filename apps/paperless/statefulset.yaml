@@ -102,7 +102,7 @@ spec:
             - name: PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS
               value: "true"
             - name: PAPERLESS_LOGOUT_REDIRECT_URL
-              value: https://sso.${GATEWAY_DOMAIN}/logout
+              value: https://id.${GATEWAY_DOMAIN}/api/oidc/end-session
             - name: PAPERLESS_EMAIL_HOST
               value: smtp.mailer.svc.cluster.local
             - name: PAPERLESS_EMAIL_PORT
@@ -144,11 +144,11 @@ spec:
                 secretKeyRef:
                   name: paperless-secrets
                   key: PAPERLESS_SECRET_KEY
+            # Pocket-ID's public client paperless (PocketIDClient in
+            # infrastructure/configs/pocket-id-clients): PKCE, no secret. The
+            # provider_id is part of the callback path and of each SocialAccount.
             - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
-              valueFrom:
-                secretKeyRef:
-                  name: paperless-secrets
-                  key: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+              value: '{"openid_connect":{"OAUTH_PKCE_ENABLED":true,"SCOPE":["openid","profile","email","groups"],"APPS":[{"provider_id":"pocketid","name":"Pocket ID","client_id":"paperless","secret":"","settings":{"server_url":"https://id.${GATEWAY_DOMAIN}/.well-known/openid-configuration","token_auth_method":"client_secret_post"}}]}}'
           image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2
           livenessProbe:
             failureThreshold: 3

@@ -902,8 +902,12 @@ only; the upgrade no longer calls them.
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
   `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy),
-  Mealie, openGym;
-  the others still use Authelia until they move. Each client sets `launchURL` (Pocket-ID's "My apps"
+  Mealie, openGym, Paperless;
+  the others still use Authelia until they move. An app that stores the identity it
+  linked (issuer + `sub`) needs that link moved once: openGym (`oidc` of the user
+  in `db.json`, edited with the app stopped; it never relinks by itself) and
+  Paperless (allauth `SocialAccount`: `provider` `pocketid`, `uid` = the
+  Pocket-ID user id, which is the `sub` for every client). Each client sets `launchURL` (Pocket-ID's "My apps"
   page) and `logoURL` from the dashboard-icons collection on jsDelivr, pinned to a
   commit (`cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@<sha>/svg/<app>.svg`);
   Pocket-ID downloads the logo once, a new URL re-downloads it.

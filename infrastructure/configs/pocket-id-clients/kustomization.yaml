@@ -7,3 +7,4 @@ resources:
   - ./knx.yaml
   - ./mealie.yaml
   - ./opengym.yaml
+  - ./paperless.yaml

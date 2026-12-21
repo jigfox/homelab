@@ -1,0 +1,36 @@
+# Paperless's login (allauth provider pocketid in apps/paperless/statefulset.yaml).
+# Public with PKCE, no secret: the Swift Paperless iOS app signs in through it
+# as well (x-paperless://oidc-callback).
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: paperless
+  namespace: paperless
+spec:
+  clientID: paperless
+  name: Paperless
+  launchURL: https://paperless.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/paperless-ngx.svg
+  callbackURLs:
+    - https://paperless.${GATEWAY_DOMAIN}/accounts/oidc/pocketid/login/callback/
+    - x-paperless://oidc-callback
+  public: true
+  pkce: true
+  allowedGroups:
+    - paperless
+  secretName: paperless-oidc
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: paperless
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator
