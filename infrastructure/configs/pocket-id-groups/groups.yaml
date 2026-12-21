@@ -1,9 +1,9 @@
 # Authelia's authorization policies (apps/sso/helmrelease-authelia.yaml) refer
 # to the lldap groups of the same names; these are their Pocket-ID counterparts.
-# The custom claims replace Authelia's CEL user attributes: immich_role and
-# abs_permissions. A user must not be in both cluster-admin and audiobookshelf,
-# because Pocket-ID turns the same claim from two groups into a list. Without an
-# immich_role claim Immich's default role (user) applies.
+# The custom claim immich_role replaces Authelia's CEL user attribute; without it
+# Immich's default role (user) applies. Audiobookshelf's abs_permissions is a
+# claim mapping of its client (infrastructure/configs/pocket-id-clients), not a
+# group claim.
 ---
 apiVersion: pocketid.jigfox.github.io/v1alpha1
 kind: PocketIDGroup
@@ -14,7 +14,6 @@ spec:
   friendlyName: cluster-admin
   customClaims:
     immich_role: 'admin'
-    abs_permissions: '{"canDownload": true, "canUpload": true, "canDelete": true, "canUpdate": true, "canAccessExplicitContent": true, "canAccessAllLibraries": true, "canAccessAllTags": true, "canCreateEReader": true}'
 ---
 apiVersion: pocketid.jigfox.github.io/v1alpha1
 kind: PocketIDGroup
@@ -39,8 +38,6 @@ metadata:
   namespace: sso
 spec:
   friendlyName: audiobookshelf
-  customClaims:
-    abs_permissions: '{"canDownload": true, "canUpload": false, "canDelete": false, "canUpdate": false, "canAccessExplicitContent": false, "canAccessAllLibraries": false, "canAccessAllTags": true, "canCreateEReader": false, "allowedLibraries": ["c39e17bf-50da-475e-804c-66be33cd02e9"]}'
 ---
 apiVersion: pocketid.jigfox.github.io/v1alpha1
 kind: PocketIDGroup

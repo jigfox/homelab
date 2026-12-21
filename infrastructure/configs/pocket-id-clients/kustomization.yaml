@@ -9,3 +9,4 @@ resources:
   - ./opengym.yaml
   - ./paperless.yaml
   - ./technitium.yaml
+  - ./audiobookshelf.yaml

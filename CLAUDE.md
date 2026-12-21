@@ -824,36 +824,33 @@ only; the upgrade no longer calls them.
   volumes, mounted under `/data/{config,metadata,library}` (host `audiobookshelf`,
   minute 20, check Tuesdays 05:30; `metadata/cache` and `metadata/logs`
   excluded in `configmap-restic.yaml`; the restore marker sits on the config
-  volume via `RESTIC_DATA_DIR=/data/config`). Login is OIDC (Authelia client
-  `audiobookshelf`, policy `audiobookshelf`: LDAP groups `audiobookshelf` and
-  `cluster-admin`; hash `OIDC_CLIENT_SECRET_AUDIOBOOKSHELF` in `authelia-secrets`,
-  the plaintext only as recovery copy `OIDC_CLIENT_SECRET` in
-  `audiobookshelf-secrets`). **The OIDC settings live in ABS's database, set by
-  hand** (Settings -> Authentication): issuer `https://sso.${GATEWAY_DOMAIN}`
-  (Auto-populate fills the endpoints), client id `audiobookshelf`, the secret,
-  "Subfolder for Redirect URLs" **None** (the default `/audiobookshelf` breaks the
-  redirect URIs Authelia allows), no logout URL (Authelia has no
-  `end_session_endpoint`), auto register **on**, match existing users by
-  **username** (Authelia's `preferred_username`, i.e. the lldap username; no
-  emails needed), Advanced Permission Claim **`abs_permissions`**, group claim
-  empty, mobile redirect URIs `audiobookshelf://oauth` and `plappa://oauth`
-  (Plappa; other apps' URIs are in ABS's OIDC guide, a rejected one is logged
-  only at debug level; they go into ABS, not Authelia, which only sees ABS's
-  `/auth/openid/mobile-redirect`); disable password login afterwards. The first-run wizard creates the
-  root admin under the lldap username, so SSO links to it. Permissions come from
-  Authelia: the user attribute `abs_permissions` (CEL in
-  `apps/sso/helmrelease-authelia.yaml`, claims policy and scope of the same name)
-  is a JSON object ABS applies on every login of a non-admin user (root/admin are
-  skipped; a user without the claim is refused). The default is the kids'
-  profile (library `Kinder` only, by its library UUID in the expression, no
-  explicit content, no edit/upload/delete/e-reader, download allowed);
-  `cluster-admin` gets everything. So a user is auto-registered on the first SSO
-  login with at most the kids' rights, and rights set in the ABS UI are
-  overwritten at the next login. A new library for kids needs its UUID in the
-  list; an adult who is not `cluster-admin` needs a group and a branch in the
-  expression. The lldap users go in
-  `jigfox/homelab-users` with the group `audiobookshelf` (an `LLDAPGroup` in
-  `infrastructure/configs/lldap-groups/`). Homepage has a link only, no widget.
+  volume via `RESTIC_DATA_DIR=/data/config`). Login is OIDC against Pocket-ID (`PocketIDClient`
+  `audiobookshelf` in `infrastructure/configs/pocket-id-clients`: groups
+  `audiobookshelf` and `cluster-admin`; the client secret is in the operator's
+  Secret `audiobookshelf-oidc`). **The OIDC settings live in ABS's database**, not
+  in git (Settings -> Authentication, or `GET`/`PATCH /api/auth-settings` with an
+  ABS API key of an admin): issuer `https://id.${GATEWAY_DOMAIN}` (Auto-populate
+  fills the endpoints), client id `audiobookshelf`, the secret, logout URL
+  `https://id.${GATEWAY_DOMAIN}/api/oidc/end-session`, "Subfolder for Redirect URLs"
+  **None** (the default `/audiobookshelf` breaks the registered callbacks), auto
+  register **on**, match existing users by **username** (`preferred_username`, the
+  Pocket-ID username), Advanced Permission Claim **`abs_permissions`**, group
+  claim empty, mobile redirect URIs `audiobookshelf://oauth` and `plappa://oauth`
+  (Plappa; other apps' URIs are in ABS's OIDC guide, a rejected one is logged only
+  at debug level; they go into ABS, not Pocket-ID, which only sees ABS's
+  `/auth/openid/mobile-redirect`); password login off. The first-run wizard
+  created the root admin under the same username, so SSO links to it. Permissions
+  come from the client's **claim mapping** (so only ABS receives them): a static
+  `abs_permissions` JSON object, the kids' profile (library `Kinder` only, by its
+  library UUID, no explicit content, no edit/upload/delete/e-reader, download
+  allowed), which ABS applies on every login of a non-admin user (root/admin are
+  skipped; a non-admin without the claim is refused). So a user is
+  auto-registered on the first SSO login with the kids' rights, and rights set in
+  the ABS UI are overwritten at the next login. A new library for kids needs its
+  UUID in the mapping; an adult needs an ABS admin account. The mapping replaces
+  Pocket-ID's built-in claims for this client, so it also lists
+  `preferred_username`, `name` and `email`. The users go in `jigfox/homelab-users`
+  with the group `audiobookshelf`. Homepage has a link only, no widget.
 - **Music Assistant** (`apps/homeassistant`, `music.${GATEWAY_DOMAIN}`): StatefulSet
   `music-assistant` in the `homeassistant` namespace, plays Audiobookshelf audiobooks to
   AirPlay speakers (Sonos and HomePods, both through the AirPlay provider only, because
@@ -905,7 +902,8 @@ only; the upgrade no longer calls them.
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
   `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy),
-  Mealie, openGym, Paperless, Technitium;
+  Mealie, openGym, Paperless, Technitium,
+  Audiobookshelf;
   the others still use Authelia until they move. An app that stores the identity it
   linked (issuer + `sub`) needs that link moved once: openGym (`oidc` of the user
   in `db.json`, edited with the app stopped; it never relinks by itself) and
@@ -1174,12 +1172,12 @@ only; the upgrade no longer calls them.
   `POCKETID_URL` (`http://pocket-id.sso:1411`) and `POCKETID_API_KEY`, a copy of
   `STATIC_API_KEY` in `pocket-id-secrets`: keep both in step. Groups are
   `PocketIDGroup`s in `infrastructure/configs/pocket-id-groups`
-  (`infra-pocket-id-groups`, namespace `sso`), same names as the lldap groups. Their
-  custom claims replace Authelia's CEL: `cluster-admin` carries `immich_role: admin`
-  and the full `abs_permissions` JSON, `audiobookshelf` the kids' `abs_permissions`
-  (library UUID included); without `immich_role` Immich's default role `user`
-  applies. A user must **not** be in both `cluster-admin` and `audiobookshelf`:
-  Pocket-ID turns the same claim from two groups into a list. Users are
+  (`infra-pocket-id-groups`, namespace `sso`), same names as the lldap groups. The
+  custom claim `immich_role: admin` on `cluster-admin` replaces Authelia's CEL
+  (without it Immich's default role `user` applies). Group custom claims go to
+  every client that asks for `profile`, and the same key from two groups becomes a
+  list; a claim only one application needs is better a claim mapping of its client
+  (`spec.claimMappings`, e.g. Audiobookshelf's `abs_permissions`). Users are
   `PocketIDUser`s in `jigfox/homelab-users` under `pocket-id/` (plain text; the
   Kustomization `users-pocket-id`, not part of that repo's root
   `kustomization.yaml`). Existing users and groups are adopted; custom claims are

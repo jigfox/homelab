@@ -1,0 +1,65 @@
+# Audiobookshelf's login. Its OIDC settings live in ABS's database (set through
+# its API: PATCH /api/auth-settings), the client secret from the Secret
+# audiobookshelf-oidc. The claim mapping policy replaces Pocket-ID's built-in
+# claims for this client only, so it lists everything ABS reads: the username
+# it matches accounts by, name, email and abs_permissions, the Advanced
+# Permission Claim. ABS applies that on every login of a non-admin user
+# (root/admin are skipped) and refuses a non-admin login without it; it is the
+# kids' profile (library Kinder only, no explicit content, no
+# upload/edit/delete/e-reader, download allowed). A new kids' library needs its
+# UUID in allowedLibraries; an adult who is not cluster-admin needs an ABS admin
+# account or a second client/policy.
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: audiobookshelf
+  namespace: audiobookshelf
+spec:
+  clientID: audiobookshelf
+  name: Audiobookshelf
+  launchURL: https://audiobookshelf.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/audiobookshelf.svg
+  callbackURLs:
+    - https://audiobookshelf.${GATEWAY_DOMAIN}/auth/openid/callback
+    - https://audiobookshelf.${GATEWAY_DOMAIN}/auth/openid/mobile-redirect
+  pkce: true
+  allowedGroups:
+    - audiobookshelf
+    - cluster-admin
+  secretName: audiobookshelf-oidc
+  claimMappings:
+    - claim: preferred_username
+      userField: username
+      scopes: [profile]
+      idToken: true
+      userInfo: true
+    - claim: name
+      userField: full_name
+      scopes: [profile]
+      idToken: true
+      userInfo: true
+    - claim: email
+      userField: email
+      scopes: [email]
+      idToken: true
+      userInfo: true
+    - claim: abs_permissions
+      static: '{"canDownload": true, "canUpload": false, "canDelete": false, "canUpdate": false, "canAccessExplicitContent": false, "canAccessAllLibraries": false, "canAccessAllTags": true, "canCreateEReader": false, "allowedLibraries": ["c39e17bf-50da-475e-804c-66be33cd02e9"]}'
+      scopes: [profile]
+      idToken: true
+      userInfo: true
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: audiobookshelf
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator
