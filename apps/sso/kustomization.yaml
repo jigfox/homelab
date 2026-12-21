@@ -11,4 +11,8 @@ resources:
   - ./httproute-ldap.yaml
   - ./helmrelease-authelia.yaml
   - ./referencegrant-authz.yaml
+  - ./pocket-id-secrets.yaml
+  - ./pocket-id-db.yaml
+  - ./pocket-id.yaml
+  - ./httproute-pocket-id.yaml
   - ./networkpolicy.yaml

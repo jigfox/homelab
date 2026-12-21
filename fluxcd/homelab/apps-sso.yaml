@@ -8,6 +8,7 @@ spec:
     - name: infrastructure
     - name: infra-sources
     - name: infra-longhorn
+    - name: infra-cnpg
   interval: 1h
   prune: true
   path: ./apps/sso

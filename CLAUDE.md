@@ -307,7 +307,7 @@ only; the upgrade no longer calls them.
   `infrastructure/base/gateway/public.yaml`): the only internet-facing entry
   point, HTTPS 443 only (no port 80), `wildcard-tls`, routes only from namespaces
   labelled `homelab/public-routes: "true"` (today `sso`, only its authelia
-  route, `immich` and `opengym`; lldap stays internal). Its Service is selected by the pool
+  and pocket-id routes, `immich` and `opengym`; lldap stays internal). Its Service is selected by the pool
   `public-gateway` (`public: "true"`, own IPv4 /32 and IPv6 /64 outside the
   internal pool), with the fixed addresses `${PUBLIC_GATEWAY_IPV4}` /
   `${PUBLIC_GATEWAY_IPV6}` from the annotation `lbipam.cilium.io/ips`; Cilium
@@ -334,7 +334,7 @@ only; the upgrade no longer calls them.
   `rfc2136`, source `gateway-httproute` limited to the parent Gateway
   `cilium` by `--gateway-name`/`--gateway-namespace`, so the Gateway's status
   addresses become the targets) keeps the A/AAAA records of the public hosts
-  in Technitium's zones `sso.`, `immich.` and `opengym.${GATEWAY_DOMAIN}`
+  in Technitium's zones `sso.`, `immich.`, `opengym.` and `id.${GATEWAY_DOMAIN}`
   pointing at the internal Gateway. Each zone (member of the cluster catalog) and the TSIG key
   `external-dns-internal` (hmac-sha256; dynamic update and zone transfer
   allowed only from the pod CIDRs, for the zone and its wildcard) are set up
@@ -870,6 +870,28 @@ only; the upgrade no longer calls them.
   invoices) gets the tag `Betrag prüfen` plus a note and is not retried; remove
   the tag to retry. It uses the Paperless user `amount-extractor`, token in the
   sops Secret `amount-extractor`. `DRY_RUN=1` / `ONLY_IDS=1,2` are for local tests.
+- **Pocket-ID** (`apps/sso`, `id.${GATEWAY_DOMAIN}`; migration from Authelia/lldap
+  in progress, both run side by side until the apps have moved): passkey OIDC
+  provider, `ghcr.io/pocket-id/pocket-id` pinned by tag and digest. A stateless
+  Deployment: users, groups, clients, signing keys and uploads
+  (`FILE_BACKEND=database`) live in the CNPG `Cluster` `pocket-id-db` (2
+  instances on `longhorn-single`, standard `ghcr.io/cloudnative-pg/postgresql`
+  image, barman `ObjectStore` `pocket-id-db-backup`, `ScheduledBackup` 02:40),
+  `/app/data` is an emptyDir. The sops Secret `pocket-id-secrets` holds
+  `ENCRYPTION_KEY` (**keep a copy outside the cluster too**: the database and
+  its backups are useless without it; it is mounted as a file via
+  `ENCRYPTION_KEY_FILE`), `STATIC_API_KEY` (the operator's bootstrap key) and
+  the barman credentials. Settings come from the environment
+  (`UI_CONFIG_DISABLED=true`, so the UI's settings pages are read-only): SMTP
+  through `smtp.mailer.svc.cluster.local:25` without TLS or auth, email login
+  codes on for users, off for admins (`EMAIL_LOGIN_CODES`,
+  `EMAIL_LOGIN_CODES_FOR_ADMINS`). Sign-in notification mails are a per-user
+  preference, not an environment setting. Public like Immich (second parentRef,
+  split DNS zone `id.${GATEWAY_DOMAIN}`); the Technitium zone (catalog member,
+  TSIG key, update and transfer ACL, `overrideCatalogZoneTransfer`) is set up by
+  hand, not in git. First admin: `kubectl -n sso exec deploy/pocket-id --
+  /app/pocket-id one-time-access-token <username>` (or the setup page), register
+  a passkey.
 - **Authelia + lldap** (`apps/sso`) provide OIDC; apps authenticate against
   `https://sso.${GATEWAY_DOMAIN}` with password login disabled.
   Access is by LDAP group, deny by default: every OIDC client (defined in plain
