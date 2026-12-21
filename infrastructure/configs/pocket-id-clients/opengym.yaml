@@ -1,0 +1,34 @@
+# openGym's login (apps/opengym/statefulset.yaml reads client-id and
+# client-secret from the Secret opengym-oidc)
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: opengym
+  namespace: opengym
+spec:
+  clientID: opengym
+  name: openGym
+  launchURL: https://opengym.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/opengym.svg
+  callbackURLs:
+    - https://opengym.${GATEWAY_DOMAIN}/api/oidc/callback
+  pkce: true
+  allowedGroups:
+    - opengym
+    - cluster-admin
+  secretName: opengym-oidc
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: opengym
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator

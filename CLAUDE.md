@@ -804,10 +804,10 @@ only; the upgrade no longer calls them.
   `opengym-data` on `longhorn`) containers, both pinned to the same upstream
   version (the optional MCP image is not deployed). Restic sidecar and restore
   initContainer as in mealie (host `opengym`, minute 12, check Mondays 05:30), no
-  litestream. Login is OIDC only (Authelia client `opengym`, policy `opengym`: LDAP
-  groups `opengym` and `cluster-admin`; `OIDC_ROLE_MAP` makes `cluster-admin`
-  members openGym admins; secret in `opengym-secrets`, hash
-  `OIDC_CLIENT_SECRET_OPENGYM` in `authelia-secrets`). Public like Immich (second
+  litestream. Login is OIDC only (Pocket-ID, `PocketIDClient` `opengym`: groups
+  `opengym` and `cluster-admin`; `OIDC_ROLE_MAP` makes `cluster-admin` members
+  openGym admins; client id and secret from the operator's Secret
+  `opengym-oidc`; `OIDC_EMAIL_LINKING` links existing accounts by email). Public like Immich (second
   parentRef, no request timeout for media uploads, split DNS zone
   `opengym.${GATEWAY_DOMAIN}`). The Technitium zone (catalog member, TSIG key,
   update and transfer ACL, `overrideCatalogZoneTransfer`) is set up by hand, not in
@@ -902,7 +902,7 @@ only; the upgrade no longer calls them.
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
   `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy),
-  Mealie;
+  Mealie, openGym;
   the others still use Authelia until they move. Each client sets `launchURL` (Pocket-ID's "My apps"
   page) and `logoURL` from the dashboard-icons collection on jsDelivr, pinned to a
   commit (`cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@<sha>/svg/<app>.svg`);

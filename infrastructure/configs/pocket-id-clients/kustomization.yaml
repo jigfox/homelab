@@ -6,3 +6,4 @@ resources:
   - ./grafana.yaml
   - ./knx.yaml
   - ./mealie.yaml
+  - ./opengym.yaml

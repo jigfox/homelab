@@ -76,16 +76,21 @@ spec:
             - name: ALLOW_GUEST
               value: "0"
             - name: OIDC_ISSUER
-              value: https://sso.${GATEWAY_DOMAIN}
+              value: https://id.${GATEWAY_DOMAIN}
+            # client id and secret are written by the pocket-id operator
+            # (PocketIDClient opengym in infrastructure/configs/pocket-id-clients)
             - name: OIDC_CLIENT_ID
-              value: opengym
+              valueFrom:
+                secretKeyRef:
+                  name: opengym-oidc
+                  key: client-id
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: opengym-secrets
-                  key: OIDC_CLIENT_SECRET
+                  name: opengym-oidc
+                  key: client-secret
             - name: OIDC_LABEL
-              value: Authelia
+              value: Pocket ID
             - name: OIDC_SCOPES
               value: openid profile email groups
             - name: OIDC_ALLOWED_GROUPS
