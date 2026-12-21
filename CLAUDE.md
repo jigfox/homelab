@@ -230,9 +230,13 @@ only; the upgrade no longer calls them.
   zizmor; commit-msg; pre-push: the four `checks.py` invariants) and the `check`
   hook CI runs. Install them once with `hk install --mise`; `hk fix` applies
   whitespace, newline and `tofu fmt` fixes.
-- **Renovate** automerges patch/digest only; `cilium`, `longhorn`, `cert-manager`,
-  `victoria-metrics-k8s-stack`, `cloudnative-pg`, `plugin-barman-cloud` and the
-  `cloudnative-vectorchord` Postgres image are always reviewed, as are the
+- **Renovate** automerges minor, patch and digest updates (minor and patch only
+  after a 3-day `minimumReleaseAge`; Renovate merges itself on a later run once
+  the checks are green, so an automerge PR can sit open for a few hours);
+  `cilium`, `longhorn`, `cert-manager`, `victoria-metrics-k8s-stack`,
+  `cloudnative-pg`, `plugin-barman-cloud`, the `cloudnative-vectorchord` and
+  `timescaledb-postgis` Postgres images, the grafana.com dashboards and the
+  vendored Gateway API CRDs are always reviewed, as are the
   groups `talos` (`talosVersion` in `talos/topf.yaml` plus the `talosctl` pin)
   and `kubernetes` (`kubernetesVersion` plus the `kubectl` pin). The tuppr CRs
   carry the same versions and join these groups (regex managers, the `v` stays
