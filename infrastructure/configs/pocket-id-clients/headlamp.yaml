@@ -1,0 +1,36 @@
+# Headlamp's login. Headlamp hands the user's ID token to the kube-apiserver,
+# which trusts this issuer through talos/control-plane/06-oidc.yaml.tpl
+# (audience headlamp; preferred_username and groups, both in Pocket-ID's ID
+# token by default). Client id and secret: Secret headlamp-pocket-id.
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: headlamp
+  namespace: headlamp
+spec:
+  clientID: headlamp
+  name: Headlamp
+  launchURL: https://headlamp.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/headlamp.svg
+  darkLogoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/headlamp-dark.svg
+  callbackURLs:
+    - https://headlamp.${GATEWAY_DOMAIN}/oidc-callback
+  pkce: true
+  allowedGroups:
+    - cluster-admin
+  secretName: headlamp-pocket-id
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: headlamp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator

@@ -15,8 +15,9 @@ spec:
         kind: HelmRepository
         name: headlamp
         namespace: flux-system
-  # Kubernetes UI with a per-user login: Authelia's OIDC client `headlamp`
-  # (apps/sso), whose ID token Headlamp hands to the kube-apiserver
+  # Kubernetes UI with a per-user login: Pocket-ID's client `headlamp`
+  # (infrastructure/configs/pocket-id-clients), whose ID token Headlamp hands
+  # to the kube-apiserver
   # (talos/control-plane/06-oidc.yaml.tpl). The pod's own ServiceAccount has no
   # rights; what users may do is in rbac.yaml.
   values:
@@ -27,16 +28,17 @@ spec:
     config:
       inCluster: true
       inClusterContextName: homelab
-      # In externalSecret mode the chart takes the client secret from the sops
-      # Secret (envFrom, key OIDC_CLIENT_SECRET) and everything else from the
-      # plain env below; callbackURL and usePKCE only make the chart emit the
-      # matching flags.
+      # In externalSecret mode the chart reads the Secret with envFrom and
+      # passes -oidc-client-secret=$(OIDC_CLIENT_SECRET); the operator's Secret
+      # names its key client-secret, so OIDC_CLIENT_SECRET is set from it in env
+      # below (env wins over envFrom). callbackURL and usePKCE only make the
+      # chart emit the matching flags.
       oidc:
         secret:
           create: false
         externalSecret:
           enabled: true
-          name: headlamp-oidc
+          name: headlamp-pocket-id
           hasScopes: true
         callbackURL: https://headlamp.${GATEWAY_DOMAIN}/oidc-callback
         usePKCE: true
@@ -47,8 +49,13 @@ spec:
     env:
       - name: OIDC_CLIENT_ID
         value: headlamp
+      - name: OIDC_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: headlamp-pocket-id
+            key: client-secret
       - name: OIDC_ISSUER_URL
-        value: https://sso.${GATEWAY_DOMAIN}
+        value: https://id.${GATEWAY_DOMAIN}
       - name: OIDC_SCOPES
         value: openid profile email groups offline_access
       - name: OIDC_CALLBACK_URL

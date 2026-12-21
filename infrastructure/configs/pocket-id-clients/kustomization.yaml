@@ -11,3 +11,4 @@ resources:
   - ./technitium.yaml
   - ./audiobookshelf.yaml
   - ./immich.yaml
+  - ./headlamp.yaml

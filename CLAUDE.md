@@ -639,15 +639,15 @@ only; the upgrade no longer calls them.
   only `kube-system`.
 - **Headlamp** (`infra-headlamp`, namespace `headlamp`, `headlamp.${GATEWAY_DOMAIN}`):
   Kubernetes UI with a per-user login, no ExternalAuth filter on its route.
-  Headlamp does the OIDC itself (Authelia client `headlamp`, policy
-  `cluster-admin`, claims policy `headlamp` so the ID token carries `groups`,
-  `preferred_username` and `email`; secret in the sops Secret `headlamp-oidc`,
-  its pbkdf2 hash is `OIDC_CLIENT_SECRET_HEADLAMP` in `authelia-secrets`) and
-  passes the user's ID token to the kube-apiserver, which trusts Authelia as
-  issuer through the Talos document `talos/control-plane/06-oidc.yaml.tpl`
-  (`KubeAuthenticationConfig`, issuer `https://sso.<domain>` from the topf data
-  key `gatewayDomain`; Talos owns `--authentication-config`, so `--oidc-*`
-  flags are not an option). Users are `oidc:<preferred_username>`, groups
+  Headlamp does the OIDC itself (Pocket-ID, `PocketIDClient` `headlamp` in
+  `infrastructure/configs/pocket-id-clients`, group `cluster-admin`; Pocket-ID's
+  ID token carries `groups`, `preferred_username` and `email` by default; client
+  secret from the operator's Secret `headlamp-pocket-id`) and passes the user's ID
+  token to the kube-apiserver, which trusts the issuer through the Talos document
+  `talos/control-plane/06-oidc.yaml.tpl` (`KubeAuthenticationConfig`, issuer
+  `https://id.<domain>`, and until step 7 of the migration also Authelia's
+  `https://sso.<domain>`, from the topf data key `gatewayDomain`; Talos owns
+  `--authentication-config`, so `--oidc-*` flags are not an option). Users are `oidc:<preferred_username>`, groups
   `oidc:<group>`. RBAC is in `infrastructure/base/headlamp/rbac.yaml`: the group
   `oidc:cluster-admin` gets `view`, `headlamp-viewer` (cluster-scoped kinds and
   API groups `view` lacks, no Secrets) and `headlamp-flux-operator` (`patch` on
@@ -656,9 +656,10 @@ only; the upgrade no longer calls them.
   no rights (the chart's cluster-admin binding is off). The Flux plugin comes
   from its image (`ghcr.io/headlamp-k8s/headlamp-plugin-flux`, an init
   container copying into an emptyDir at `/build/plugins`); another plugin is one
-  more init container. The client secret is an `envFrom`: after changing it,
-  restart the pod. Changing the Talos patch only restarts the apiserver
-  (`topf apply`); roll out Authelia first, then the apiserver, then Headlamp.
+  more init container. The client secret is an env var from the operator's Secret:
+  after a rotation, restart the pod. Changing the Talos patch only restarts the
+  apiserver (`topf apply` on the control planes); a new issuer goes to the
+  apiserver first, then Headlamp.
 - **Monitoring** (`infra-monitoring`, namespace `monitoring`):
   `victoria-metrics-k8s-stack` (VMSingle 30d on a 20Gi volume, vmagent, vmalert,
   VMAlertmanager, operator, kube-state-metrics, node-exporter) plus Grafana.
@@ -908,7 +909,7 @@ only; the upgrade no longer calls them.
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
   `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy),
   Mealie, openGym, Paperless, Technitium,
-  Audiobookshelf, Immich;
+  Audiobookshelf, Immich, Headlamp;
   the others still use Authelia until they move. An app that stores the identity it
   linked (issuer + `sub`) needs that link moved once: openGym (`oidc` of the user
   in `db.json`, edited with the app stopped; it never relinks by itself) and
