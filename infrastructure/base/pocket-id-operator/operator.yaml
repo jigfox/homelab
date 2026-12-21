@@ -1,0 +1,32 @@
+# The operator's own config/default. The tag in source.yaml and the image pin
+# below move together (Renovate group "pocket-id-operator").
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: pocket-id-operator
+  namespace: flux-system
+spec:
+  interval: 1h
+  prune: true
+  wait: true
+  timeout: 5m
+  path: ./config/default
+  targetNamespace: pocket-id-operator
+  sourceRef:
+    kind: GitRepository
+    name: pocket-id-operator
+  images:
+    - name: controller
+      newName: ghcr.io/jigfox/pocket-id-operator
+      newTag: 0.1.0
+      digest: sha256:ae16d02ce4cef83b6168f8ba7cf458beeb2e959d4713175dd3d02bc0200752d2
+  patches:
+    # the namespace is ours (namespace.yaml)
+    - target:
+        kind: Namespace
+      patch: |
+        $patch: delete
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: pocket-id-operator-system

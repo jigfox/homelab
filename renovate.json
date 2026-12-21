@@ -51,6 +51,15 @@
       "datasourceTemplate": "docker"
     },
     {
+      "description": "pocket-id-operator image pinned by tag (no v prefix) and digest in the Flux Kustomization 'images' list; the GitRepository tag next to it is bumped by the flux manager",
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure/base/pocket-id-operator/operator\\.yaml$/"],
+      "matchStrings": [
+        "newName: (?<depName>ghcr\\.io/jigfox/pocket-id-operator)\\s+newTag: (?<currentValue>[^\\s]+)\\s+digest: (?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
       "description": "LTSS (Home Assistant custom integration) pinned by release tag in the install script of the homeassistant ConfigMap",
       "customType": "regex",
       "managerFilePatterns": ["/^apps/homeassistant/configmap\\.yaml$/"],
@@ -252,6 +261,11 @@
       "description": "the technitium-operator tag (GitRepository) and image digest move together",
       "matchPackageNames": ["jigfox/technitium-operator", "ghcr.io/jigfox/technitium-operator"],
       "groupName": "technitium-operator"
+    },
+    {
+      "description": "the pocket-id-operator tag (GitRepository) and image digest move together",
+      "matchPackageNames": ["jigfox/pocket-id-operator", "ghcr.io/jigfox/pocket-id-operator"],
+      "groupName": "pocket-id-operator"
     },
     {
       "description": "the litestream dashboard tag moves together with the litestream sidecar image",

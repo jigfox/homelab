@@ -1,0 +1,17 @@
+# The PocketIDUsers live in the private repo homelab-users (read-only deploy
+# key, infra-homelab-users), in the directory pocket-id/.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: users-pocket-id
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infra-pocket-id-groups
+    - name: infra-homelab-users
+  interval: 1h
+  prune: true
+  path: ./pocket-id
+  sourceRef:
+    kind: GitRepository
+    name: homelab-users
