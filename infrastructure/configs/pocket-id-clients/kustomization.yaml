@@ -8,3 +8,4 @@ resources:
   - ./mealie.yaml
   - ./opengym.yaml
   - ./paperless.yaml
+  - ./technitium.yaml

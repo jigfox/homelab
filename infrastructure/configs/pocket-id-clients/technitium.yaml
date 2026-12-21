@@ -1,0 +1,34 @@
+# Technitium's web console login. Its SSO settings live in Technitium's own
+# config, not in git (set through /api/admin/sso/set, client secret read from the
+# Secret technitium-oidc); the group cluster-admin maps to Administrators there.
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDClient
+metadata:
+  name: technitium
+  namespace: dns
+spec:
+  clientID: technitium
+  name: Technitium DNS
+  launchURL: https://dns.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/technitium.svg
+  callbackURLs:
+    - https://dns.${GATEWAY_DOMAIN}/sso/callback
+  pkce: true
+  allowedGroups:
+    - cluster-admin
+  secretName: technitium-oidc
+---
+# the operator writes the client Secrets into this namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pocket-id-operator-client-secrets
+  namespace: dns
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: pocket-id-operator-client-secrets-role
+subjects:
+  - kind: ServiceAccount
+    name: pocket-id-operator-controller-manager
+    namespace: pocket-id-operator

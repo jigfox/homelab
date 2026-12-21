@@ -743,10 +743,11 @@ only; the upgrade no longer calls them.
   allow/block lists, block list URLs and the app settings are taken into git by
   the technitium operator (see its bullet). The UI is
   `dns.${GATEWAY_DOMAIN}` -> `technitium-0`; login is Technitium's native OIDC
-  (Authelia client `technitium`, client secret in `technitium-secrets` key
-  `OIDC_CLIENT_SECRET`, only kept so it is recoverable; LDAP group
-  `cluster-admin` is mapped to Technitium's Administrators group, sign-up only
-  for mapped users). The SSO settings live in Technitium's config, not in git.
+  against Pocket-ID (`PocketIDClient` `technitium`; its Secret `technitium-oidc` in
+  `dns` holds the client secret; group `cluster-admin` is mapped to Technitium's
+  Administrators group, sign-up only for mapped users, groups come from the ID
+  token). The SSO settings live in Technitium's config, not in git: set them with
+  `/api/admin/sso/set` on `technitium-0` (read back with `/api/admin/sso/get`).
   The local `admin` (password in `technitium-secrets`) stays as break-glass.
   The cluster catalog zone's zone transfer ACL must include the pod CIDRs
   `10.244.0.0/16` and `fd00:10:244::/48` (TSIG still required), because
@@ -904,7 +905,7 @@ only; the upgrade no longer calls them.
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
   `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy),
-  Mealie, openGym, Paperless;
+  Mealie, openGym, Paperless, Technitium;
   the others still use Authelia until they move. An app that stores the identity it
   linked (issuer + `sub`) needs that link moved once: openGym (`oidc` of the user
   in `db.json`, edited with the app stopped; it never relinks by itself) and
