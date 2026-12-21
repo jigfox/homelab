@@ -902,7 +902,10 @@ only; the upgrade no longer calls them.
   a passkey. Groups, users and clients are managed by the pocket-id operator (see its bullet; the `sso` network policy already allows its namespace).
   Apps that already log in through Pocket-ID (their `PocketIDClient`s are in
   `infrastructure/configs/pocket-id-clients`): Grafana, KNX editor (oauth2-proxy);
-  the others still use Authelia until they move.
+  the others still use Authelia until they move. Each client sets `launchURL` (Pocket-ID's "My apps"
+  page) and `logoURL` from the dashboard-icons collection on jsDelivr, pinned to a
+  commit (`cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@<sha>/svg/<app>.svg`);
+  Pocket-ID downloads the logo once, a new URL re-downloads it.
 - **Tinyauth** (`apps/sso/tinyauth.yaml`, `auth.${GATEWAY_DOMAIN}`, internal only,
   no public route): forward auth for the Gateway's ExternalAuth filter, replacing
   Authelia's `access_control` (every protected route uses it except the lldap UI,

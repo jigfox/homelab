@@ -18,8 +18,8 @@ spec:
   images:
     - name: controller
       newName: ghcr.io/jigfox/pocket-id-operator
-      newTag: 0.2.0
-      digest: sha256:cd000f8b457b6a3d13acb75a2b857d802a17faa255961759029763aaf4563f60
+      newTag: 0.3.0
+      digest: sha256:3d29d46a36ee469a92ecf6456073ed33c03e783b63d61d7a15c1d439f07b7d09
   patches:
     # the namespace is ours (namespace.yaml)
     - target:

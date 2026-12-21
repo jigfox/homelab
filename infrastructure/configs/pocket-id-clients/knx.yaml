@@ -8,6 +8,8 @@ metadata:
 spec:
   clientID: knx
   name: KNX Editor
+  launchURL: https://knx.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/knx.svg
   callbackURLs:
     - https://knx.${GATEWAY_DOMAIN}/oauth2/callback
   pkce: true

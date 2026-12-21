@@ -8,6 +8,8 @@ metadata:
 spec:
   clientID: grafana
   name: Grafana
+  launchURL: https://grafana.${GATEWAY_DOMAIN}
+  logoURL: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/grafana.svg
   callbackURLs:
     - https://grafana.${GATEWAY_DOMAIN}/login/generic_oauth
   pkce: true
