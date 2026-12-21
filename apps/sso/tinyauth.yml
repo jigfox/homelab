@@ -28,6 +28,11 @@ oauth:
       name: Pocket ID
       clientId: tinyauth
       clientSecretFile: /secrets/oidc/client-secret
+      # with acls.policy deny an empty whitelist refuses every login; who may
+      # log in is decided by Pocket-ID (the client admits only cluster-admin)
+      # and the group rule of each app below
+      whitelist:
+        - /.+/
       # browser-facing
       authUrl: https://id.${GATEWAY_DOMAIN}/authorize
       # in-cluster

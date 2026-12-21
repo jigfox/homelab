@@ -906,7 +906,9 @@ only; the upgrade no longer calls them.
   turned into a hashed ConfigMap by the `configMapGenerator` in
   `apps/sso/kustomization.yaml`, so a change restarts the pod. ACL policy is
   `deny` plus one `apps` entry per protected host (exact domain, group
-  `cluster-admin`): a host without an entry is refused. Login only through
+  `cluster-admin`): a host without an entry is refused. Deny also applies to
+  the login itself: the provider's email `whitelist` is `/.+/`, otherwise every
+  login is refused ("Email not whitelisted"). Login only through
   Pocket-ID (`autoRedirect`, the `PocketIDClient` `tinyauth` in
   `infrastructure/configs/pocket-id-clients`, group `cluster-admin`; its Secret
   `tinyauth-oidc` is mounted, so the pod waits for the operator). Sessions are in
