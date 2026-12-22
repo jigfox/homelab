@@ -6,5 +6,5 @@ resources:
   # Vendored (`mise run gateway-api:vendor`) instead of fetched on every build:
   # a GitHub outage must not block the CNI chain. Renovate bumps this line,
   # CI's --check fails until the file is re-vendored.
-  # source: https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/experimental-install.yaml
+  # source: https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/experimental-install.yaml
   - ./experimental-install.yaml
