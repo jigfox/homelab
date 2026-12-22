@@ -1263,6 +1263,30 @@ data:
                 title: "Wallbox-Neustart fehlgeschlagen"
                 message: >-
                   {{ ((result.stderr | default('')) ~ ' ' ~ (result.stdout | default('')))[:200] if result is defined else 'kein Ergebnis' }}
+    # Ein neues Hoerbuch liegt in der Audiobookshelf-Bibliothek (POST aus dem
+    # Namespace media, Payload im Discord-Format: embeds[0].title, Feld Author).
+    - id: audiobook_added
+      alias: audiobook_added
+      mode: queued
+      triggers:
+        - trigger: webhook
+          webhook_id: ${AUDIOBOOK_WEBHOOK_ID}
+          allowed_methods: [POST]
+          local_only: true
+      variables:
+        embed: "{{ (trigger.json.embeds | default([{}]))[0] }}"
+        book: "{{ embed.title | default('Unbekannter Titel') }}"
+        author: >-
+          {{ (embed.fields | default([]) | selectattr('name', 'eq', 'Author')
+              | map(attribute='value') | list + [''])[0] }}
+      actions:
+        - action: notify.mobile_app_jens_iphone
+          continue_on_error: true
+          data:
+            title: "Neues Hörbuch"
+            message: "{{ book }}{{ ' – ' ~ author if author else '' }}"
+            data:
+              url: https://audiobookshelf.${GATEWAY_DOMAIN}
   # Live view like the SolarEdge app. Production counts from the same
   # counter as the Energy dashboard's solar source.
   solar-dashboard.yaml: |

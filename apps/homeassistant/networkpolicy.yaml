@@ -40,3 +40,12 @@ spec:
         - ports:
             - port: "8123"
               protocol: TCP
+    # the audiobook_added webhook, called from namespace media
+    # (private repo homelab-media)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: media
+      toPorts:
+        - ports:
+            - port: "8123"
+              protocol: TCP

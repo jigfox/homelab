@@ -1234,7 +1234,11 @@ only; the upgrade no longer calls them.
   private repo `jigfox/homelab-media` is pulled by the `GitRepository`
   `homelab-media` (read-only deploy key, sops Secret `homelab-media-deploy-key`)
   and applied by the Kustomization `media` with `cluster-secrets` substitution
-  and sops decryption; its contents are documented in that repo.
+  and sops decryption; its contents are documented in that repo. From
+  namespace `media` it calls Home Assistant's webhook automation
+  `audiobook_added` (`AUDIOBOOK_WEBHOOK_ID`, a push to the phone when a new
+  audiobook is in the library); the `homeassistant` network policy admits
+  `media` on 8123 for that.
 - **Multus** gives Home Assistant a second interface on the LAN VLAN; its
   Kustomization depends on `infra-multus-config`.
 - **MQTT** (`apps/mosquitto`, namespace `smarthome`): no anonymous access.
