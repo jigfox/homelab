@@ -946,7 +946,13 @@ only; the upgrade no longer calls them.
   (`apps/sso/tinyauth-ext-authz.conf`) calls `/api/auth/envoy` with
   `X-Forwarded-Host`/`X-Forwarded-Uri` set from the request. **Never** forward
   those two from the client. Port 3000 is only the login portal (route
-  `auth.`).
+  `auth.`). `labelProvider: kubernetes` adds app rules from Ingress
+  annotations (`tinyauth.apps.<app>.config.domain`, `.oauth.groups`,
+  `.oauth.whitelist`) in any namespace, for hosts not listed under `apps`
+  (static apps are matched first); such Ingresses use `ingressClassName:
+  tinyauth-acl`, which no controller serves, so they only carry ACLs. The
+  ClusterRole `tinyauth-ingress-reader` (`apps/sso/tinyauth-rbac.yaml`) allows
+  the read. Whoever can create Ingresses can add rules; only Flux and admins can.
 - **Authelia + lldap** (`apps/sso`) provide OIDC; apps authenticate against
   `https://sso.${GATEWAY_DOMAIN}` with password login disabled.
   Access is by LDAP group, deny by default: every OIDC client (defined in plain
@@ -1224,6 +1230,11 @@ only; the upgrade no longer calls them.
   `technitium-operator-secrets` in `dns` (`secret-access.yaml`) lets the
   operator's ServiceAccount read only `technitium-secrets`. The `dns` network
   policy allows the operator on 5380.
+- **homelab-media** (`infra-homelab-media`, then Kustomization `media`): the
+  private repo `jigfox/homelab-media` is pulled by the `GitRepository`
+  `homelab-media` (read-only deploy key, sops Secret `homelab-media-deploy-key`)
+  and applied by the Kustomization `media` with `cluster-secrets` substitution
+  and sops decryption; its contents are documented in that repo.
 - **Multus** gives Home Assistant a second interface on the LAN VLAN; its
   Kustomization depends on `infra-multus-config`.
 - **MQTT** (`apps/mosquitto`, namespace `smarthome`): no anonymous access.

@@ -16,6 +16,7 @@ resources:
   - ./pocket-id.yaml
   - ./httproute-pocket-id.yaml
   - ./networkpolicy.yaml
+  - ./tinyauth-rbac.yaml
   - ./tinyauth.yaml
 configMapGenerator:
   - name: tinyauth-config

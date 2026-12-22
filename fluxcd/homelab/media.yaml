@@ -1,0 +1,29 @@
+# The media workloads live in the private repo homelab-media (read-only deploy
+# key, infra-homelab-media), documented there.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: media
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infrastructure
+    - name: infra-longhorn
+    - name: infra-nas-storage
+    - name: sso
+    - name: audiobookshelf
+    - name: infra-homelab-media
+  interval: 1h
+  prune: true
+  path: ./
+  sourceRef:
+    kind: GitRepository
+    name: homelab-media
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

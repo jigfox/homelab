@@ -4,7 +4,11 @@
 # also needs oauth.whitelist /.+/ (any email; users.allow is only for local
 # users); the group rule then decides.
 appUrl: https://auth.${GATEWAY_DOMAIN}
-labelProvider: none
+# Hosts not listed under apps below are looked up in Ingress annotations
+# (tinyauth.apps.<app>.config.domain, .oauth.groups, .oauth.whitelist), in any
+# namespace. Such Ingresses use ingressClassName tinyauth-acl, which no
+# controller serves, so they only carry ACLs. Static apps are matched first.
+labelProvider: kubernetes
 database:
   driver: sqlite
   path: /data/tinyauth.db

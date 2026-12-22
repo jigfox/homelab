@@ -1,0 +1,29 @@
+# Tinyauth's Kubernetes label provider reads app rules from Ingress
+# annotations in every namespace (see labelProvider in tinyauth.yml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tinyauth
+  namespace: sso
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: tinyauth-ingress-reader
+rules:
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tinyauth-ingress-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tinyauth-ingress-reader
+subjects:
+  - kind: ServiceAccount
+    name: tinyauth
+    namespace: sso

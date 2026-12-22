@@ -45,6 +45,8 @@ resources:
   - ./infra-technitium-config.yaml
   - ./infra-homelab-dns.yaml
   - ./dns-lists.yaml
+  - ./infra-homelab-media.yaml
+  - ./media.yaml
   - ./infra-intel-igpu.yaml
   - ./infra-nas-storage.yaml
   - ./infra-cnpg.yaml
