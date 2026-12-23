@@ -19,13 +19,14 @@ data:
           - sensor.recorder_last_write_age
     mobile_app:
     # Seconds since the recorder last wrote a state (VMRule homeassistant,
-    # HomeAssistantRecorderStalled). Its own db_url, so it keeps reporting
-    # when the recorder integration itself failed to start (2026-12-23: SQLite
-    # "database is locked" on startup, recorder shut down, 3 h without history).
+    # HomeAssistantRecorderStalled). The db_url must differ from the
+    # recorder's: with the same URL the SQL integration reuses the recorder's
+    # engine and fails along with it (2026-12-23: SQLite "database is locked"
+    # on startup, recorder shut down, hours without history). Read-only.
     sql:
       - name: recorder_last_write_age
         unique_id: recorder_last_write_age
-        db_url: sqlite:////config/home-assistant_v2.db
+        db_url: sqlite:///file:/config/home-assistant_v2.db?mode=ro&uri=true
         query: >-
           SELECT CAST(strftime('%s', 'now') - MAX(last_updated_ts) AS INTEGER) AS age
           FROM states

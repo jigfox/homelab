@@ -63,42 +63,6 @@ spec:
             capabilities:
               drop:
                 - ALL
-        - args:
-            - replicate
-          env:
-            - name: LITESTREAM_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  key: LITESTREAM_ACCESS_KEY_ID
-                  name: homeassistant-secrets
-            - name: LITESTREAM_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  key: LITESTREAM_SECRET_ACCESS_KEY
-                  name: homeassistant-secrets
-          image: litestream/litestream:0.5.21
-          name: litestream
-          ports:
-            - containerPort: 9090
-              name: metrics
-              protocol: TCP
-          volumeMounts:
-            - mountPath: /config
-              name: volume
-            - mountPath: /etc/litestream.yml
-              name: config
-              subPath: litestream.yml
-          resources:
-            requests:
-              cpu: 70m
-              memory: 384Mi
-            limits:
-              memory: 384Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
         - env:
             - name: RESTIC_DATA_DIR
               value: /config
@@ -287,6 +251,59 @@ spec:
               memory: 32Mi
             limits:
               memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+        - args:
+            - replicate
+          env:
+            - name: LITESTREAM_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: LITESTREAM_ACCESS_KEY_ID
+                  name: homeassistant-secrets
+            - name: LITESTREAM_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: LITESTREAM_SECRET_ACCESS_KEY
+                  name: homeassistant-secrets
+          image: litestream/litestream:0.5.21
+          name: litestream
+          # Native sidecar: Home Assistant starts only after litestream's first
+          # sync has finished. When litestream cannot resume its position it
+          # snapshots the whole database (~400 MB) under SQLite's write lock,
+          # which made the recorder give up after 5 s ("database is locked",
+          # 2026-12-23). sync_count counts finished syncs, idle ones included.
+          restartPolicy: Always
+          startupProbe:
+            exec:
+              command:
+                - bash
+                - -c
+                - >-
+                  exec 3<>/dev/tcp/127.0.0.1/9090 &&
+                  printf 'GET /metrics HTTP/1.0\r\n\r\n' >&3 &&
+                  grep -qE '^litestream_sync_count[{][^}]*[}] [1-9]' <&3
+            periodSeconds: 2
+            failureThreshold: 450
+          ports:
+            - containerPort: 9090
+              name: metrics
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /config
+              name: volume
+            - mountPath: /etc/litestream.yml
+              name: config
+              subPath: litestream.yml
+          resources:
+            requests:
+              cpu: 70m
+              memory: 384Mi
+            limits:
+              memory: 384Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
