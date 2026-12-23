@@ -1287,6 +1287,49 @@ data:
             message: "{{ book }}{{ ' – ' ~ author if author else '' }}"
             data:
               url: https://audiobookshelf.${GATEWAY_DOMAIN}
+    # NFC-Karten spielen Hoerbuecher: jeder Leser (Apollo, ESPHome) gehoert zu
+    # einem Lautsprecher, jede Karte zu einem Buch. Gespielt wird ueber Music
+    # Assistant (ABS-User kids-box), das an der gespeicherten Stelle weitermacht.
+    # readers: HA-Geraete-ID des Lesers -> MA-Player (media_player.* der Music-
+    #   Assistant-Integration, nicht der native Sonos/HomeKit) und Lautstaerke.
+    # cards: Tag-ID (Einstellungen -> Tags) -> MA-URI des Hoerbuchs.
+    # stop_cards: Tag-IDs, die den Player des Lesers pausieren.
+    - id: nfc_audiobooks
+      alias: nfc_audiobooks
+      mode: queued
+      triggers:
+        - trigger: event
+          event_type: tag_scanned
+      variables:
+        readers: {}
+        cards: {}
+        stop_cards: []
+        tag: "{{ trigger.event.data.tag_id }}"
+        reader: "{{ readers.get(trigger.event.data.device_id | default('')) }}"
+      conditions:
+        - condition: template
+          value_template: "{{ reader is mapping and (tag in cards or tag in stop_cards) }}"
+      actions:
+        - if:
+            - condition: template
+              value_template: "{{ tag in stop_cards }}"
+          then:
+            - action: media_player.media_pause
+              target:
+                entity_id: "{{ reader.player }}"
+          else:
+            - action: media_player.volume_set
+              target:
+                entity_id: "{{ reader.player }}"
+              data:
+                volume_level: "{{ reader.volume | default(0.3) }}"
+            - action: music_assistant.play_media
+              target:
+                entity_id: "{{ reader.player }}"
+              data:
+                media_id: "{{ cards[tag] }}"
+                media_type: audiobook
+                enqueue: replace
   # Live view like the SolarEdge app. Production counts from the same
   # counter as the Energy dashboard's solar source.
   solar-dashboard.yaml: |
