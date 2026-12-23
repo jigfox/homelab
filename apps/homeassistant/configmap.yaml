@@ -1336,7 +1336,9 @@ data:
             present: binary_sensor.aurelias_zimmer_apollo_nfc_1_1ec410_tag_present
             tag: sensor.aurelias_zimmer_apollo_nfc_1_1ec410_last_tag
             player: media_player.aurelias_zimmer_aurelias_zimmer
-        cards: {}
+        cards:
+          # Freddy und Flo 4: Advent, Advent, der Wichtel rennt!
+          "04-57-50-A4-08-22-89": "audiobookshelf--q5uhdkE6://audiobook/3a8c25df-ea98-4328-ad0d-744aadfaf201"
         reader: >-
           {{ ((readers.values() | selectattr('event', 'eq', trigger.entity_id) | list)
               + (readers.values() | selectattr('present', 'eq', trigger.entity_id) | list)
