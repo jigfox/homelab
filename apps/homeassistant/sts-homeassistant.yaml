@@ -22,7 +22,7 @@ spec:
     spec:
       serviceAccountName: homeassistant
       containers:
-        - image: homeassistant/home-assistant:2026.12.2
+        - image: homeassistant/home-assistant:2026.12.3
           name: homeassistant
           env:
             # LTSS database URL (ltss: in configuration.yaml)
