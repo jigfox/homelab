@@ -868,9 +868,13 @@ only; the upgrade no longer calls them.
   check Thursdays 05:30). The route is behind the gateway's Tinyauth ExternalAuth
   (`cluster-admin`, app rule in `apps/sso/tinyauth.yml`); MA has its own login, no SSO. The ABS
   provider (`http://audiobookshelf.audiobookshelf`, the network policy there allows
-  `homeassistant`) logs in with an ABS API key of the local ABS user `kids-box` (library
-  Kinder only), so ABS password login stays off; all NFC cards share that user's
-  progress. Home Assistant's integration URL is `http://music-assistant:8095`. Providers,
+  `homeassistant`) logs in with the ABS API key `music` of the root user `jens` (there
+  is no separate kids user yet), so ABS password login stays off; all NFC cards share
+  that account's progress and have access to every library. A per-child account would
+  be a second ABS provider in MA with that child's API key, and the cards' URIs then
+  use its instance id. NFC cards: automation `nfc_audiobooks` in
+  `apps/homeassistant/configmap.yaml` (Apollo NFC-1 readers, one MA player per reader,
+  play while the card lies on the reader, pause when it is lifted). Home Assistant's integration URL is `http://music-assistant:8095`. Providers,
   players and the admin user live in MA's `/data`, not in git.
 - **Paperless amounts** (`apps/paperless/amount-extractor.yaml`): the custom fields
   `Rechnungsbetrag` (gross total) and `§35a Arbeitskosten` (labour, machine and

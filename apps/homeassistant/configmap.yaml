@@ -1309,7 +1309,7 @@ data:
     # Music-Assistant-Integration, nicht der native Sonos/HomeKit), jede Karte zu
     # einem Buch. Ausgeloest von den Entities des Lesers (sensor last_tag, dann
     # event nfc_event), nicht von tag_scanned: dafuer muesste der Leser HA-Actions
-    # ausfuehren duerfen. Gespielt wird als ABS-User kids-box, MA macht an der
+    # ausfuehren duerfen. Gespielt wird als ABS-User jens (API-Key music), MA macht an der
     # gespeicherten Stelle weiter. Neuer Leser: Eintrag in readers und seine
     # event- und present-Entity in den Triggern.
     # cards: Karten-ID (sensor last_tag des Lesers: HA-Tag-ID oder UID) -> MA-URI.
