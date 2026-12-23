@@ -1287,49 +1287,85 @@ data:
             message: "{{ book }}{{ ' – ' ~ author if author else '' }}"
             data:
               url: https://audiobookshelf.${GATEWAY_DOMAIN}
-    # NFC-Karten spielen Hoerbuecher: jeder Leser (Apollo, ESPHome) gehoert zu
-    # einem Lautsprecher, jede Karte zu einem Buch. Gespielt wird ueber Music
-    # Assistant (ABS-User kids-box), das an der gespeicherten Stelle weitermacht.
-    # readers: HA-Geraete-ID des Lesers -> MA-Player (media_player.* der Music-
-    #   Assistant-Integration, nicht der native Sonos/HomeKit) und Lautstaerke.
-    # cards: Tag-ID (Einstellungen -> Tags) -> MA-URI des Hoerbuchs.
-    # stop_cards: Tag-IDs, die den Player des Lesers pausieren.
+    # NFC-Karten spielen Hoerbuecher, solange sie auf dem Leser liegen: Karte
+    # drauf -> spielen, Karte weg -> Pause, dieselbe Karte wieder drauf -> weiter.
+    # Jeder Leser (Apollo NFC-1) gehoert zu einem Lautsprecher (MA-Player der
+    # Music-Assistant-Integration, nicht der native Sonos/HomeKit), jede Karte zu
+    # einem Buch. Ausgeloest von den Entities des Lesers (sensor last_tag, dann
+    # event nfc_event), nicht von tag_scanned: dafuer muesste der Leser HA-Actions
+    # ausfuehren duerfen. Gespielt wird als ABS-User kids-box, MA macht an der
+    # gespeicherten Stelle weiter. Neuer Leser: Eintrag in readers und seine
+    # event- und present-Entity in den Triggern.
+    # cards: Karten-ID (sensor last_tag des Lesers: HA-Tag-ID oder UID) -> MA-URI.
     - id: nfc_audiobooks
       alias: nfc_audiobooks
       mode: queued
       triggers:
-        - trigger: event
-          event_type: tag_scanned
+        - trigger: state
+          entity_id:
+            - event.aurelias_zimmer_apollo_nfc_1_1ec410_nfc_event
+          not_from: [unavailable, unknown]
+          not_to: [unavailable, unknown]
+          id: event
+        - trigger: state
+          entity_id:
+            - binary_sensor.aurelias_zimmer_apollo_nfc_1_1ec410_tag_present
+          from: "on"
+          to: "off"
+          id: removed
       variables:
-        readers: {}
+        readers:
+          aurelias_zimmer:
+            event: event.aurelias_zimmer_apollo_nfc_1_1ec410_nfc_event
+            present: binary_sensor.aurelias_zimmer_apollo_nfc_1_1ec410_tag_present
+            tag: sensor.aurelias_zimmer_apollo_nfc_1_1ec410_last_tag
+            player: media_player.aurelias_zimmer_aurelias_zimmer
         cards: {}
-        stop_cards: []
-        tag: "{{ trigger.event.data.tag_id }}"
-        reader: "{{ readers.get(trigger.event.data.device_id | default('')) }}"
+        reader: >-
+          {{ ((readers.values() | selectattr('event', 'eq', trigger.entity_id) | list)
+              + (readers.values() | selectattr('present', 'eq', trigger.entity_id) | list)
+              + [none]) | first }}
+        tag: "{{ states(reader.tag) if reader else '' }}"
       conditions:
         - condition: template
-          value_template: "{{ reader is mapping and (tag in cards or tag in stop_cards) }}"
+          value_template: "{{ reader is mapping and tag in cards }}"
       actions:
-        - if:
-            - condition: template
-              value_template: "{{ tag in stop_cards }}"
-          then:
-            - action: media_player.media_pause
-              target:
-                entity_id: "{{ reader.player }}"
-          else:
-            - action: media_player.volume_set
-              target:
-                entity_id: "{{ reader.player }}"
-              data:
-                volume_level: "{{ reader.volume | default(0.3) }}"
-            - action: music_assistant.play_media
-              target:
-                entity_id: "{{ reader.player }}"
-              data:
-                media_id: "{{ cards[tag] }}"
-                media_type: audiobook
-                enqueue: replace
+        - choose:
+            - conditions:
+                - condition: trigger
+                  id: event
+                - condition: template
+                  value_template: "{{ trigger.to_state.attributes.event_type == 'tag_scanned' }}"
+              sequence:
+                - if:
+                    # Dieselbe Karte wie zuletzt (last_tag hat sich nicht
+                    # geaendert) und der Player steht auf Pause: weiterspielen.
+                    - condition: template
+                      value_template: >-
+                        {{ is_state(reader.player, 'paused')
+                           and as_timestamp(states[reader.tag].last_changed)
+                               < as_timestamp(trigger.to_state.last_changed) - 2 }}
+                  then:
+                    - action: media_player.media_play
+                      target:
+                        entity_id: "{{ reader.player }}"
+                  else:
+                    - action: music_assistant.play_media
+                      target:
+                        entity_id: "{{ reader.player }}"
+                      data:
+                        media_id: "{{ cards[tag] }}"
+                        media_type: audiobook
+                        enqueue: replace
+            - conditions:
+                - condition: trigger
+                  id: removed
+                - condition: template
+                  value_template: "{{ is_state(reader.player, 'playing') }}"
+              sequence:
+                - action: media_player.media_pause
+                  target:
+                    entity_id: "{{ reader.player }}"
   # Live view like the SolarEdge app. Production counts from the same
   # counter as the Energy dashboard's solar source.
   solar-dashboard.yaml: |
