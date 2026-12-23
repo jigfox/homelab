@@ -66,6 +66,28 @@ spec:
           for: 15m
           labels:
             severity: warning
+        # The recorder (SQLite, history, energy dashboard, statistics) can die
+        # on its own while Home Assistant keeps running: on 2026-12-23 it hit
+        # "database is locked" at startup, shut itself down and nothing was
+        # recorded for 3 h. The SQL sensor recorder_last_write_age
+        # (apps/homeassistant/configmap.yaml) reads the newest state's age
+        # straight from the database; the recorder normally commits every 5 s.
+        # absent() covers the sensor going missing.
+        - alert: HomeAssistantRecorderStalled
+          annotations:
+            summary: Home Assistant's recorder stopped writing.
+            description: 'No state has been written to the recorder database for {{ $value | humanizeDuration }} (or the sensor recorder_last_write_age is missing). History and statistics are being lost. Check the recorder errors in the Home Assistant log; a restart (delete pod homeassistant-0) usually brings it back.'
+          expr: |-
+            (
+              max({__name__=~"homeassistant_sensor_.+",entity="sensor.recorder_last_write_age"}) > 600
+              or
+              absent({__name__=~"homeassistant_sensor_.+",entity="sensor.recorder_last_write_age"})
+            )
+            unless on()
+            (up{namespace="homeassistant",service="homeassistant"} == 0)
+          for: 10m
+          labels:
+            severity: critical
         - alert: HomeAssistantScrapeDown
           annotations:
             summary: Home Assistant metrics cannot be scraped.

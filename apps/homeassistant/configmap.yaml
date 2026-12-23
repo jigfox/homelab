@@ -15,7 +15,21 @@ data:
         entities:
           - sensor.open_meteo_garden
           - sensor.open_meteo_rain_15min
+          # changes on every poll; the recorder must not watch itself
+          - sensor.recorder_last_write_age
     mobile_app:
+    # Seconds since the recorder last wrote a state (VMRule homeassistant,
+    # HomeAssistantRecorderStalled). Its own db_url, so it keeps reporting
+    # when the recorder integration itself failed to start (2026-12-23: SQLite
+    # "database is locked" on startup, recorder shut down, 3 h without history).
+    sql:
+      - name: recorder_last_write_age
+        unique_id: recorder_last_write_age
+        db_url: sqlite:////config/home-assistant_v2.db
+        query: >-
+          SELECT CAST(strftime('%s', 'now') - MAX(last_updated_ts) AS INTEGER) AS age
+          FROM states
+        column: age
     # Long-term states of the energy entities into TimescaleDB (apps/energy,
     # "Energy" in CLAUDE.md). Only the listed entities; the counters need an
     # entry in entity_meter (apps/energy/schema/01-base.sql) to show up in the
@@ -63,6 +77,7 @@ data:
           - sensor.router_ssid
           - sensor.tasmota_ssid
           - sensor.waermezaehler_ssid
+          - sensor.recorder_last_write_age
     knx:
       sensor:
         - name: garden_temperature
