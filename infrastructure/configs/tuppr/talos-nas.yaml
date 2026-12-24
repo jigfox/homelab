@@ -6,7 +6,7 @@ metadata:
   name: nas
 spec:
   talos:
-    version: v1.14.8
+    version: v1.15.0
   nodeSelector:
     matchExpressions:
       - key: kubernetes.io/hostname
