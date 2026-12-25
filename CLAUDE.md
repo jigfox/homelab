@@ -265,8 +265,15 @@ only; the upgrade no longer calls them.
   and the Gateway API implementation. `gateway-api` CRDs install *before* Cilium;
   they are vendored (`infrastructure/base/gateway-api/experimental-install.yaml`,
   version on the `# source:` line of its kustomization) so a GitHub outage can't
-  block the CNI chain. Renovate bumps that line; re-vendor with `mise run
-  gateway-api:vendor` (the `gateway-api` workflow fails until the file matches).
+  block the CNI chain. Renovate bumps that line, and on its PR the job `vendor`
+  of the `gateway-api` workflow downloads the matching file and pushes it to the
+  branch as the GitHub App `homelab-vendor` (client id in the repo variable
+  `VENDOR_APP_CLIENT_ID`, key in the secret `VENDOR_APP_PRIVATE_KEY`, contents
+  write on this repo only; a `GITHUB_TOKEN` push would start no `hk check`).
+  `gitIgnoredAuthors` in `renovate.json` lists the app's commit email, so
+  Renovate keeps rebasing the branch (it drops the commit, the job re-adds it).
+  Elsewhere re-vendor with `mise run gateway-api:vendor` (the job `vendored`
+  fails until the file matches).
 - **Host firewall** (Talos ingress firewall, `talos/all/06-firewall.yaml.tpl`
   plus `talos/control-plane/05-firewall.yaml.tpl`): default `block`; apid and
   the Kubernetes API from anywhere (mTLS), everything else only from the node

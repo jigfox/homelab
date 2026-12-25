@@ -1,9 +1,13 @@
 name: gateway-api
 
-# The Gateway API CRDs are vendored (infrastructure/base/gateway-api). When the
-# version line in kustomization.yaml changes (Renovate), this fails until the
-# file has been re-vendored with `mise run gateway-api:vendor`. Only runs for
-# that directory, so a GitHub release-download outage blocks nothing else.
+# The Gateway API CRDs are vendored (infrastructure/base/gateway-api). Renovate
+# only bumps the version line in kustomization.yaml, so on its PR the job
+# `vendor` downloads the matching release file and pushes it to the PR branch
+# as the GitHub App `homelab-vendor` (a push with GITHUB_TOKEN would start no
+# workflow runs, so the new head would never get the required `hk check`).
+# Everywhere else `vendored` fails until the file matches the version line
+# (`mise run gateway-api:vendor`). Only runs for that directory, so a GitHub
+# release-download outage blocks nothing else.
 on:
   pull_request:
     paths:
@@ -18,9 +22,62 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: gateway-api-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  vendor:
+    name: re-vendor on the Renovate PR
+    # Only Renovate's gateway-api PR from this repo. It also runs after the
+    # app's own push; the file then matches and nothing is committed.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'renovate/kubernetes-sigs-gateway-api-')
+    runs-on: ubuntu-latest
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      # runs without any token in the environment
+      - run: bash .mise/tasks/gateway-api/vendor
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.VENDOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.VENDOR_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      - id: push
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          BRANCH: ${{ github.head_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          file=infrastructure/base/gateway-api/experimental-install.yaml
+          if git diff --quiet -- "$file"; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(grep -oE 'releases/download/v[^/]+' infrastructure/base/gateway-api/kustomization.yaml | cut -d/ -f3)
+          user_id=$(gh api "users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git commit -m "chore(gateway-api): re-vendor experimental-install.yaml for ${version}" -- "$file"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${BRANCH}"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
   vendored:
     name: vendored CRDs match the release
+    needs: vendor
+    # after a push by `vendor` this head is outdated; the new head gets its own run
+    if: ${{ !cancelled() && needs.vendor.outputs.pushed != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
