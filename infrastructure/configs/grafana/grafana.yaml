@@ -15,7 +15,7 @@ metadata:
     dashboards: grafana
 spec:
   # image pinned by tag; Renovate bumps it (regex manager in renovate.json)
-  version: docker.io/grafana/grafana:13.4.0-distroless
+  version: docker.io/grafana/grafana:13.4.1-distroless
   preferences:
     # the Alerts dashboard (dashboard-alerts.yaml)
     homeDashboardUid: alerts
