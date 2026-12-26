@@ -17,7 +17,7 @@ kubectl = "1.37.4"
 # pyi_rth_pkgres (pkg_resources.NullProvider), and the repo is not pip-installable
 "github:robusta-dev/krr" = "1.29.0"
 kubeconform = "0.8.0"
-opentofu = "1.13.12" # same minor as the tf-runner image of tofu-controller
+opentofu = "1.13.13" # same minor as the tf-runner image of tofu-controller
 "pipx:qrcode" = "8.3.1" # `qr`: terminal QR codes for unifi:wg-profile --qr
 shellcheck = "0.12.0"
 sops = "3.13.3"
