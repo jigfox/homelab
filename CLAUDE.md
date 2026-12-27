@@ -810,9 +810,11 @@ only; the upgrade no longer calls them.
   live with their apps; metrics come from the VMPodScrape `cnpg` (the cluster
   option `enablePodMonitor` is deprecated), dashboard 20417 in Grafana.
 - **Immich** (`apps/immich`, `immich.${GATEWAY_DOMAIN}`): plain manifests (the
-  chart is OCI-only and lags the app version). Server, machine learning
-  (`-openvino`) and Valkey are all pinned to the nas; the server (QuickSync,
-  ffmpeg `qsv`) and ML each take one `gpu.intel.com/i915`. The library is the PVC
+  chart is OCI-only and lags the app version). Server and machine learning
+  (`-openvino`) select the NFD label `intel.feature.node.kubernetes.io/gpu`, not a
+  host name, and each take one `gpu.intel.com/i915` (server: QuickSync, ffmpeg
+  `qsv`); their `nas-local*` PVs keep them on the nas in practice. Valkey (no
+  persistence) runs on any node. The library is the PVC
   `immich-library` on `nas-local-retain` (restic sidecar and restore
   initContainer in the server pod, host `immich`, minute 4, check Wednesdays 05:30;
   `thumbs/` and `encoded-video/` excluded); Postgres is the CNPG `Cluster` `immich-db` (2

@@ -17,8 +17,6 @@ spec:
       labels:
         app.kubernetes.io/name: immich-valkey
     spec:
-      nodeSelector:
-        kubernetes.io/hostname: nas
       containers:
         - name: valkey
           image: docker.io/valkey/valkey:9.2.2-alpine

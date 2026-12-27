@@ -23,8 +23,10 @@ spec:
       labels:
         app.kubernetes.io/name: immich-server
     spec:
+      # any node with an Intel iGPU (label from NFD, see infra-intel-igpu); the
+      # nas-local PVs pin it to the node that holds them anyway
       nodeSelector:
-        kubernetes.io/hostname: nas
+        intel.feature.node.kubernetes.io/gpu: "true"
       # IMMICH_HOST names the wildcard address: exporter-prometheus 0.300
       # builds its base URL as http://<host>:<port>/, and the default "::"
       # makes that invalid, so /metrics answers 400 to every request. A name

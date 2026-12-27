@@ -21,8 +21,10 @@ spec:
       labels:
         app.kubernetes.io/name: immich-machine-learning
     spec:
+      # any node with an Intel iGPU (label from NFD, see infra-intel-igpu); the
+      # nas-local PVs pin it to the node that holds them anyway
       nodeSelector:
-        kubernetes.io/hostname: nas
+        intel.feature.node.kubernetes.io/gpu: "true"
       containers:
         - name: machine-learning
           image: ghcr.io/immich-app/immich-machine-learning:v4.0.1-openvino
