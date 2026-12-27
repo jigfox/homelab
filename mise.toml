@@ -1,6 +1,3 @@
-[settings]
-lockfile = true
-
 [tools]
 actionlint = "1.7.12"
 cilium-cli = "0.20.3"
