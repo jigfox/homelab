@@ -237,7 +237,9 @@ only; the upgrade no longer calls them.
   hook CI runs. Install them once with `hk install --mise`; `hk fix` applies
   whitespace, newline and `tofu fmt` fixes.
 - **Renovate** automerges minor, patch and digest updates (minor and patch only
-  after a 3-day `minimumReleaseAge`; Renovate merges itself on a later run once
+  after a 3-day `minimumReleaseAge`, except the three jigfox operators: their
+  ghcr images carry no timestamp, so only their git tag would wait and the
+  group would pair old manifests with a new image; Renovate merges itself on a later run once
   the checks are green, so an automerge PR can sit open for a few hours);
   `cilium`, `longhorn`, `cert-manager`, `victoria-metrics-k8s-stack`,
   `cloudnative-pg`, `plugin-barman-cloud`, the `cloudnative-vectorchord` and

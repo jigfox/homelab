@@ -220,6 +220,18 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional"
     },
     {
+      "description": "our own operators skip the release age: their git tag has a timestamp but their ghcr image has none, so the wait held back only the tag and the group shipped config/default of an older release with a newer image",
+      "matchPackageNames": [
+        "jigfox/lldap-operator",
+        "ghcr.io/jigfox/lldap-operator",
+        "jigfox/pocket-id-operator",
+        "ghcr.io/jigfox/pocket-id-operator",
+        "jigfox/technitium-operator",
+        "ghcr.io/jigfox/technitium-operator"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "cluster-critical charts always get reviewed, even for patches and minors",
       "matchDatasources": ["helm"],
       "matchPackageNames": [
