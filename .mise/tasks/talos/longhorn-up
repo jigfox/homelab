@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="Restore the workloads parked by longhorn-down and resume Flux"
+#MISE dir="{{config_root}}/talos"
 # Safe to run after a partial longhorn-down: every step is idempotent.
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 
 STATE="backup/longhorn-workloads.json"
 

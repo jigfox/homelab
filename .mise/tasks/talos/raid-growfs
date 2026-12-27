@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Grow the xfs on the nas array to the array size (after a finished raid-add reshape)"
+#MISE dir="{{config_root}}/talos"
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 # shellcheck source=../../../talos/lib/nas-raid.sh
 source lib/nas-raid.sh
 nas_pod_start

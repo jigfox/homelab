@@ -2,6 +2,7 @@
 #MISE description="Reboot every node one by one, waiting for Longhorn between nodes"
 #USAGE flag "--dry-run" help="Only print the node order, the auto-balance value and the nodes to reboot"
 #USAGE flag "--nodes-filter <regex>" help="Only reboot nodes whose name matches (e.g. '^node[1-4]$'); default all"
+#MISE dir="{{config_root}}/talos"
 # Same guards as `upgrade` (lib/rollout.sh), with `talosctl reboot` instead of
 # `topf upgrade`: each node is drained first, the next one is only touched once
 # the rebooted node is back, Ready and uncordoned, etcd is healthy again (for a
@@ -10,7 +11,6 @@
 # anything that wasn't applied on purpose. A failed run leaves replica
 # auto-balance disabled; re-running resumes with the nodes not yet rebooted.
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 
 STATE="backup/reboot-state.json"
 TASK=reboot

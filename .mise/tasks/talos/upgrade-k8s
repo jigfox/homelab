@@ -2,12 +2,12 @@
 #MISE description="Upgrade Kubernetes to kubernetesVersion from topf.yaml via talosctl upgrade-k8s"
 #USAGE flag "--dry-run" help="Only show what talosctl upgrade-k8s would change"
 #USAGE flag "--sync-manifests" help="Re-sync extraManifests at the current version, e.g. after changing their URLs"
+#MISE dir="{{config_root}}/talos"
 # talosctl upgrade-k8s checks version skew and rolls the control plane and
 # kubelets component by component; topf apply would just swap image tags.
 # Talos only applies extraManifests at bootstrap and during upgrade-k8s, so a
 # changed manifest URL needs --sync-manifests (topf apply, then upgrade-k8s).
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 
 dry_run="${usage_dry_run:-false}"
 sync="${usage_sync_manifests:-false}"

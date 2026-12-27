@@ -3,13 +3,13 @@
 #USAGE flag "--dry-run" help="Run the safety checks and print the plan, change nothing"
 #USAGE flag "--yes" help="Skip the confirmation prompt"
 #USAGE arg "<disk>" var=#true help="Whole disks, preferably /dev/disk/by-id/... paths (at least 3)"
+#MISE dir="{{config_root}}/talos"
 # WIPES the given disks. Needs the talos/node/nas patch applied first (raid456
 # must be loaded). Disks backing any Talos volume or smaller than 1.5 TB are
 # refused. A stale inactive md array holding one of the disks is stopped first.
 # Afterwards Talos assembles the array at boot and mounts the xfs on it as
 # /var/mnt/nas-data (ExistingVolumeConfig nas-data).
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 # shellcheck source=../../../talos/lib/nas-raid.sh
 source lib/nas-raid.sh
 

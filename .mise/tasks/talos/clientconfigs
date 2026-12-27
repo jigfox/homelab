@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #MISE description="Create clusterconfig/talosconfig and kubeconfig when missing or expiring within 14 days"
 #USAGE flag "-f --force" help="Regenerate both even if they are still valid"
+#MISE dir="{{config_root}}/talos"
 # Both are generated offline from the sops secrets bundle, no node needs to be
 # reachable. The root mise.toml runs this on entering the repo.
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 
 renew_within=$((14 * 24 * 3600))
 

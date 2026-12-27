@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 #MISE description="Print the image factory schematic IDs resolved from topf.yaml"
+#MISE dir="{{config_root}}/talos"
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 exec topf schematic-ids "$@"

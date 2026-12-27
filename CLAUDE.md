@@ -166,7 +166,7 @@ Secret gets the new key first; follow "Rotating the sops age key" in
 Tooling is pinned in the single `mise.toml` (Talos tools included: talosctl,
 topf, tpi, cilium-cli); `mise install` once at the root. Talos tasks live in
 `.mise/tasks/talos/` and run as `mise run talos:<task>` from anywhere in the
-repo (each `cd`s into `talos/` itself). `mise.lock` (`[settings] lockfile =
+repo (their `#MISE dir` header runs them in `talos/`). `mise.lock` (`[settings] lockfile =
 true`) pins every tool, URL and checksum for `linux-x64` and
 `macos-arm64` (the `pipx:qrcode` dependency graph in `.mise/locks/`); after
 changing a pin by hand run `mise lock` (with a Python on `PATH` for

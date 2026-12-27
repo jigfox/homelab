@@ -4,10 +4,10 @@
 #USAGE flag "--yes" help="Skip the confirmation prompt"
 #USAGE flag "--no-wait" help="Return after starting the reshape; finish with raid-growfs"
 #USAGE arg "<disk>" help="Whole disk, preferably a /dev/disk/by-id/... path"
+#MISE dir="{{config_root}}/talos"
 # WIPES the disk. Same safety checks as raid-create. The reshape takes many
 # hours and the array stays usable (and degraded-safe) meanwhile.
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 # shellcheck source=../../../talos/lib/nas-raid.sh
 source lib/nas-raid.sh
 

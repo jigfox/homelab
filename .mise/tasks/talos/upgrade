@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #MISE description="Upgrade Talos to talosVersion from topf.yaml node by node, waiting for Longhorn between nodes"
 #USAGE flag "--dry-run" help="Only print the node order, the auto-balance value and the nodes to upgrade"
+#MISE dir="{{config_root}}/talos"
 # Workloads keep running: topf drains each node, and the next node is only
 # touched once every attached Longhorn volume is healthy again (lib/rollout.sh).
 # A failed run leaves replica auto-balance disabled and re-running resumes with
 # the remaining nodes.
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 
 STATE="backup/upgrade-state.json"
 TASK=upgrade

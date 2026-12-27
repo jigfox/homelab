@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 #MISE description="Scale every Deployment/StatefulSet mounting a Longhorn volume to zero, with Flux suspended"
 #USAGE flag "--dry-run" help="Only print what would be suspended and scaled"
+#MISE dir="{{config_root}}/talos"
 # Flux would reapply replicas from git and the VictoriaMetrics operator would
 # scale its VMSingle/VMAlertmanager workloads back up, so both are
 # suspended/paused first. Everything changed is recorded in $STATE before it is changed, so longhorn-up can always undo it.
 set -euo pipefail
-cd "$(dirname "$0")/../../../talos"
 
 STATE="backup/longhorn-workloads.json"
 TIMEOUT=600
