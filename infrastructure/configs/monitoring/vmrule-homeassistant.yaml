@@ -62,7 +62,17 @@ spec:
           annotations:
             summary: A Tasmota device stopped reporting.
             description: '{{ $labels.friendly_name }} ({{ $labels.entity }}) has been offline in Home Assistant for 15 minutes. Check its power and WiFi; it reconnects to mosquitto by itself.'
-          expr: homeassistant_entity_available{domain="sensor",entity=~"sensor\\..+_ssid"} == 0
+          # The garden pump's plug (Pumpe) is unplugged over winter, November
+          # to March: excluded in the rule rather than silenced in
+          # Alertmanager, so the Alerts dashboard (vmalert state) stays quiet
+          # too. month() is UTC, which only shifts the boundaries by hours.
+          expr: |-
+            homeassistant_entity_available{domain="sensor",entity=~"sensor\\..+_ssid"} == 0
+            unless
+            (
+              homeassistant_entity_available{entity="sensor.pumpe_ssid"}
+              and on() (month() >= 11 or month() <= 3)
+            )
           for: 15m
           labels:
             severity: warning
