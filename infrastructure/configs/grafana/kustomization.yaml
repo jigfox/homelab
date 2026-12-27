@@ -6,6 +6,7 @@ resources:
   - ./folders.yaml
   - ./energy-db-secret.yaml
   - ./datasource-energy.yaml
+  - ./datasource-victorialogs.yaml
   - ./dashboards-charts.yaml
   - ./dashboard-longhorn.yaml
   - ./dashboard-alerts.yaml

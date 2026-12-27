@@ -25,6 +25,7 @@ resources:
   - ./infra-grafana-operator.yaml
   - ./infra-monitoring-config.yaml
   - ./infra-grafana.yaml
+  - ./infra-victoria-logs.yaml
   - ./infra-krr.yaml
   - ./infra-headlamp.yaml
   - ./infra-descheduler.yaml

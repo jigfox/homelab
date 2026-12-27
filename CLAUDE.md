@@ -414,7 +414,8 @@ only; the upgrade no longer calls them.
   and etcd), `policy.timeout` is 30m and `policy.drainTimeout` 20m (talosctl's
   default 5m is too short while Longhorn moves single replicas off the node; a
   failed drain leaves the node cordoned and tuppr deletes the failed Job, logs
-  included, so check `kubectl get nodes` after a `Failed` run). Pre hook: `replica-auto-balance` to
+  included (they stay in VictoriaLogs, see "VictoriaLogs"), so check
+  `kubectl get nodes` after a `Failed` run). Pre hook: `replica-auto-balance` to
   `disabled`; post hooks: back to `best-effort` (the value in the Longhorn
   release) and one descheduler Job `descheduler-tuppr`. The hooks are
   `registry.k8s.io/kubectl` Jobs (`serviceAccountName: tuppr-hooks`, Roles in
@@ -788,6 +789,18 @@ only; the upgrade no longer calls them.
   (`5,35 * * * *`) fails if a zone on `technitium-1` has `syncFailed` or the primary
   is not `Connected`, which `KubeJobFailed` reports until the failed Job is
   removed (TTL 1h).
+- **VictoriaLogs** (`infra-victoria-logs`, namespace `logging`, after
+  `infra-monitoring` for its scrape CRs): container logs of the whole cluster, so
+  logs of short-lived pods survive the pod. `victoria-logs-single` (Service
+  `victoria-logs:9428`, 30d retention, 20Gi on `longhorn`) plus
+  `victoria-logs-collector` (vlagent DaemonSet on every node, hostPath
+  `/var/log`, not hostNetwork, so no host firewall rule; the namespace is
+  `privileged` for that). Each line carries `kubernetes.pod_namespace`,
+  `kubernetes.pod_name`, `kubernetes.container_name` (the stream fields) and the
+  pod labels. Queried in Grafana through the datasource `VictoriaLogs` (uid
+  `victorialogs`, plugin pinned in `infrastructure/configs/grafana`), e.g. the
+  logs of a deleted tuppr Job: `{kubernetes.pod_namespace="tuppr"}` (Explore).
+  The `logging` network policy admits the collectors and `monitoring` only.
 - **CNPG** (`infra-cnpg`, namespace `cnpg-system`): CloudNativePG operator plus the
   barman-cloud plugin (needs cert-manager for its own certificates). `Cluster`s
   live with their apps; metrics come from the VMPodScrape `cnpg` (the cluster

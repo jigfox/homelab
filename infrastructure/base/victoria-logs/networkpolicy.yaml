@@ -1,0 +1,29 @@
+# Ingress allow-list: everything not listed here is dropped (egress is not
+# restricted). Ports are the container ports.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ingress
+  namespace: logging
+spec:
+  endpointSelector: {}
+  ingress:
+    # the collectors' pushes
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: logging
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+    # Grafana's queries and vmagent's scrape of VictoriaLogs, vmagent's scrape
+    # of the collectors (vlagent 9429)
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+            - port: "9429"
+              protocol: TCP

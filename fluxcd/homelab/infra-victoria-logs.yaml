@@ -1,0 +1,20 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infra-victoria-logs
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: infrastructure
+    - name: infra-sources
+    - name: infra-longhorn
+    # VMServiceScrape and VMPodScrape CRDs
+    - name: infra-monitoring
+  interval: 1h
+  prune: true
+  wait: true
+  timeout: 15m
+  path: ./infrastructure/base/victoria-logs
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
