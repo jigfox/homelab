@@ -24,6 +24,10 @@ spec:
       # Service name (headless): victoria-logs, port 9428
       fullnameOverride: victoria-logs
       retentionPeriod: 30d
+      extraArgs:
+        # drop the oldest days before the 20Gi volume fills up (it would stop
+        # ingesting instead); merged with the chart's default extraArgs
+        retention.maxDiskSpaceUsageBytes: 16GiB
       persistentVolume:
         enabled: true
         storageClassName: longhorn
@@ -33,7 +37,8 @@ spec:
           cpu: 50m
           memory: 256Mi
         limits:
-          memory: 1Gi
+          # the first backfill of every node's log files OOMed at 1Gi
+          memory: 2Gi
       vmServiceScrape:
         enabled: true
     # the separate collector chart ships the logs
