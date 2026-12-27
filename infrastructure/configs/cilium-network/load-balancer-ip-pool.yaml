@@ -3,7 +3,7 @@ kind: CiliumLoadBalancerIPPool
 metadata:
   name: ippool-8476b603
   labels:
-    public: true
+    public: "true"
 spec:
   serviceSelector:
     matchLabels:
@@ -24,6 +24,6 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: age1zf8cfg0hrzz6k3hfp3jeuttud8sak8hk5qdruhaw3m9alem93scqs2c0pj
   encrypted_regex: ^(data|stringData|peerASN|peerAddress|localASN|cidr)$
-  lastmodified: "2026-11-01T13:56:09Z"
-  mac: ENC[AES256_GCM,data:A7NeeoIAexKvV4TxTBdsaRz7nAvU8y+rITVCsx4lcYH6ltn1K2QqpYKYr9LlOZtIG1gLqLRwoLZD45hqMUvypjm+scAHr0A+lczEyKdfvX/06yu/5Reyir6kVSRbmO4EH7tyrCPe1cZpZnUwdCaQbQrrgWltn4lIjzSeBrwLki4=,iv:ztrIbETx4eJwOXnpcuFWrbYWK/GCAOwACuPHmagd8Fs=,tag:j5T4cYh3SwXRfV4wmwN8Yg==,type:str]
+  lastmodified: "2026-12-27T10:36:50Z"
+  mac: ENC[AES256_GCM,data:mEJPH6bsBdPBUZ113c2SELKMO60zx6CWKVevsy5KQwu1HeTQLOsmGtXaI3UN6fzjCAjB1bPa4oC3fDnU3DKX7HDs5EKxGOYfhc7/hCiDhqTD1gmdTiQb+bieMGJ+3aVFLN/iOu/sQJ/2IeZWn0xJCpVHkH63U+QmSqQ/b2YsVBQ=,iv:O09YMraJ4qPAtukKGkkGWKl9COV1L35RP+VPwAXJxro=,tag:4nzP3N0HIJNnhLeRTfOoMA==,type:str]
   version: 3.11.0
