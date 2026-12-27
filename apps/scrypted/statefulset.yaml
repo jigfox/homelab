@@ -89,7 +89,7 @@ spec:
             # waits for a running prune or check instead of failing
             - name: RESTIC_BACKUP_OPTIONS
               value: --retry-lock 30m
-          image: ghcr.io/jigfox/restic-sidecar:4.0.1@sha256:219eb66d88b8d3f287f2225e4865559380e3fb7f946e1ee24aaf8aae2ec2c46b
+          image: ghcr.io/jigfox/restic-sidecar:4.1.0@sha256:d0c810bd69cc35dfe3a916f9d1f00cced430868885e39079712db397fca1bb1a
           imagePullPolicy: Always
           name: restic
           resources:
@@ -136,7 +136,7 @@ spec:
               value: scrypted
             - name: RESTIC_RESTORE_OPTIONS
               value: --exclude-xattr security.selinux
-          image: ghcr.io/jigfox/restic-sidecar:4.0.1@sha256:219eb66d88b8d3f287f2225e4865559380e3fb7f946e1ee24aaf8aae2ec2c46b
+          image: ghcr.io/jigfox/restic-sidecar:4.1.0@sha256:d0c810bd69cc35dfe3a916f9d1f00cced430868885e39079712db397fca1bb1a
           imagePullPolicy: Always
           name: restic-restore
           resources:
