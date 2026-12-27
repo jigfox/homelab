@@ -2,7 +2,7 @@
 """Find fields in the cluster that only the old Pulumi setup still owns and
 that git does not declare.
 
-usage: python3 -I pulumi-leftovers.py <repo-root> [--verbose]
+usage: python3 -I pulumi-leftovers.py <repo-root> [--verbose] [--strip]
 
 Server-side apply never removes a field another field manager owns, so a
 value Pulumi once set survives every Flux/Helm apply that doesn't mention it
@@ -20,7 +20,10 @@ no other manager, then looks each one up in the object as declared in git:
 
 A field present in the declared object is fine (only stale ownership). A
 missing one is a leftover. The report lists paths, never values. Exit code 1
-if anything is found. Read-only.
+if anything is found. Read-only, except with --strip: that removes the Pulumi
+entries from the managedFields of every object found clean (the fields stay,
+only their stale owner goes); objects with leftovers or skipped ones keep
+theirs.
 """
 import json
 import os
@@ -133,7 +136,7 @@ def list_resource(res):
         data = json.loads(run("kubectl", "get", res, "-A", "-o", "json", "--show-managed-fields"))
     except RuntimeError:
         return []
-    return [o for o in data.get("items", [])
+    return [(res, o) for o in data.get("items", [])
             if any(m.get("manager", "").startswith(PULUMI) for m in o["metadata"].get("managedFields") or [])]
 
 
@@ -193,17 +196,46 @@ def find(manifests, obj):
     return None
 
 
+def strip_pulumi(res, obj):
+    """Remove the Pulumi entries from managedFields. The fields themselves
+    stay; only their stale ownership goes. Each removal is guarded by a test
+    of the manager name, so a concurrent change of the list fails the patch
+    instead of removing the wrong entry."""
+    md = obj["metadata"]
+    mf = md.get("managedFields") or []
+    idx = [i for i, m in enumerate(mf) if m.get("manager", "").startswith(PULUMI)]
+    if len(idx) == len(mf):  # an empty list would be ignored by the API server
+        print(f"{obj['kind']} {md.get('namespace', '-')}/{md['name']}: only Pulumi owns it, not stripped",
+              file=sys.stderr)
+        return False
+    ops = []
+    for i in reversed(idx):
+        ops.append({"op": "test", "path": f"/metadata/managedFields/{i}/manager", "value": mf[i]["manager"]})
+        ops.append({"op": "remove", "path": f"/metadata/managedFields/{i}"})
+    cmd = ["kubectl", "patch", res, md["name"], "--type", "json", "-p", json.dumps(ops)]
+    if md.get("namespace"):
+        cmd += ["-n", md["namespace"]]
+    try:
+        run(*cmd)
+        return True
+    except RuntimeError as e:
+        print(f"{obj['kind']} {md.get('namespace', '-')}/{md['name']}: {e}", file=sys.stderr)
+        return False
+
+
 def main():
     root = sys.argv[1]
     verbose = "--verbose" in sys.argv[2:]
+    strip = "--strip" in sys.argv[2:]
     resources = [r for r in run("kubectl", "api-resources", "--verbs=list", "-o", "name").split()
                  if r not in SKIP_RESOURCES]
     with ThreadPoolExecutor(16) as pool:
-        objs = [o for batch in pool.map(list_resource, resources) for o in batch]
+        objs = [x for batch in pool.map(list_resource, resources) for x in batch]
 
     desired = Desired(root)
-    findings, notes, clean = [], [], 0
-    for obj in sorted(objs, key=lambda o: (o["kind"], o["metadata"].get("namespace", ""), o["metadata"]["name"])):
+    findings, notes, clean = [], [], []
+    for res, obj in sorted(objs, key=lambda x: (x[1]["kind"], x[1]["metadata"].get("namespace", ""),
+                                                x[1]["metadata"]["name"])):
         md = obj["metadata"]
         ident = f"{obj['kind']} {md.get('namespace', '-')}/{md['name']}"
         # managedFields can outlive the field itself (e.g. a Service changed
@@ -212,7 +244,7 @@ def main():
                  if (live := value_at(obj, p)) is not None
                  and API_DEFAULTS.get((obj["kind"], p), object()) != live]
         if not paths:
-            clean += 1
+            clean.append((res, obj))
             continue
         key, manifests = desired.objects(obj)
         if key is None:
@@ -224,9 +256,9 @@ def main():
             continue
         want = find(manifests, obj)
         if want is None:
-            # Helm's crds/ directory is not part of the release manifest
-            if obj["kind"] != "CustomResourceDefinition":
-                notes.append(f"{ident} ({owner}): not in the rendered manifests, skipped")
+            # e.g. a CRD from Helm's crds/ directory, which is not part of the
+            # release manifest: nothing to compare with, so never stripped
+            notes.append(f"{ident} ({owner}): not in the rendered manifests, skipped")
             continue
         extra = set()
         for p in paths:
@@ -236,7 +268,7 @@ def main():
         if extra:
             findings.append((ident, owner, sorted(pretty(p) for p in extra)))
         else:
-            clean += 1
+            clean.append((res, obj))
 
     for ident, why, fields in findings:
         print(f"{ident}  [{why}]")
@@ -245,8 +277,12 @@ def main():
     if verbose:
         for n in notes:
             print(f"note: {n}", file=sys.stderr)
+    if strip:
+        failed = [x for x in clean if not strip_pulumi(*x)]
+        print(f"\nstripped the Pulumi managedFields entries of {len(clean) - len(failed)} clean objects"
+              + (f", {len(failed)} failed" if failed else ""), file=sys.stderr)
     print(f"\n{len(objs)} objects with a Pulumi field manager: {len(findings)} with leftovers, "
-          f"{clean} clean, {len(notes)} skipped" + ("" if verbose or not notes else " (--verbose lists them)"),
+          f"{len(clean)} clean, {len(notes)} skipped" + ("" if verbose or not notes else " (--verbose lists them)"),
           file=sys.stderr)
     sys.exit(1 if findings else 0)
 

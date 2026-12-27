@@ -40,7 +40,9 @@ Everything is managed through Flux; the former Pulumi setup is gone. Cluster obj
 objects can still carry fields only Pulumi owns, which no Flux or Helm apply
 removes (Authelia's litestream sidecar kept a rotated key as a literal env
 value that way): `mise run pulumi-leftovers` lists every such field git does not
-declare (paths only, exit 1 if any); remove them with a JSON patch.
+declare (paths only, exit 1 if any); remove them with a JSON patch. Its
+`--strip` removed Pulumi's stale `managedFields` entries from every clean object
+on 2026-12-27, so today it finds no Pulumi manager at all.
 
 ## Adopting live objects
 
