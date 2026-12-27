@@ -15,6 +15,7 @@ resources:
   - ./vmrule-evcc.yaml
   - ./vmrule-flux.yaml
   - ./vmrule-homeassistant.yaml
+  - ./vmrule-litestream.yaml
   - ./vmrule-oom.yaml
   - ./vmrule-sso-origin.yaml
   - ./vmrule-upgrades.yaml

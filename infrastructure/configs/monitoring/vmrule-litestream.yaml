@@ -1,0 +1,25 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: litestream
+  namespace: monitoring
+spec:
+  groups:
+    - name: litestream
+      rules:
+        # Litestream 0.5 has no per-replica error metric, but a failed S3 call
+        # (e.g. a stale access key) also fails the sync, so this counter rises
+        # every few minutes while replication is broken. `db` is the app name
+        # (relabelled in vmpodscrape-litestream.yaml).
+        - alert: LitestreamSyncErrors
+          expr: sum by (namespace, pod, db) (increase(litestream_sync_error_count[15m])) > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Litestream of {{ $labels.db }} ({{ $labels.namespace }}/{{ $labels.pod }}) keeps failing to sync.
+            description: >-
+              The SQLite database is not being replicated to Wasabi. Check
+              `kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c litestream`;
+              an InvalidAccessKeyId means the sidecar does not use the current
+              key from its Secret.
