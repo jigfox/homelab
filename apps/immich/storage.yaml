@@ -1,5 +1,5 @@
-# Both volumes are node-local on the nas array (local-path), so every consumer
-# is pinned to nas.
+# Both volumes are on the nas array, served over NFS (nas-nfs, csi-driver-nfs),
+# so the pods may run on any node with a GPU, not just the one that holds them.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -7,10 +7,10 @@ metadata:
   namespace: immich
 spec:
   accessModes:
-    - ReadWriteOnce
-  # Retain (/var/mnt/nas-data/local/pvc-<uid>_immich_immich-library):
-  # the photos outlive the PVC. local-path does not enforce the size.
-  storageClassName: nas-local-retain
+    - ReadWriteMany
+  # Retain (/var/mnt/nas-data/nfs/pvc-<uid> on the nas): the photos outlive
+  # the PVC. NFS does not enforce the size.
+  storageClassName: nas-nfs
   resources:
     requests:
       storage: 1Ti
@@ -23,8 +23,8 @@ metadata:
   namespace: immich
 spec:
   accessModes:
-    - ReadWriteOnce
-  storageClassName: nas-local
+    - ReadWriteMany
+  storageClassName: nas-nfs
   resources:
     requests:
       storage: 10Gi

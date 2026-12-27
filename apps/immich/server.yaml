@@ -24,7 +24,7 @@ spec:
         app.kubernetes.io/name: immich-server
     spec:
       # any node with an Intel iGPU (label from NFD, see infra-intel-igpu); the
-      # nas-local PVs pin it to the node that holds them anyway
+      # volumes are NFS, so they follow
       nodeSelector:
         intel.feature.node.kubernetes.io/gpu: "true"
       # IMMICH_HOST names the wildcard address: exporter-prometheus 0.300

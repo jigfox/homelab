@@ -813,9 +813,10 @@ only; the upgrade no longer calls them.
   chart is OCI-only and lags the app version). Server and machine learning
   (`-openvino`) select the NFD label `intel.feature.node.kubernetes.io/gpu`, not a
   host name, and each take one `gpu.intel.com/i915` (server: QuickSync, ffmpeg
-  `qsv`); their `nas-local*` PVs keep them on the nas in practice. Valkey (no
+  `qsv`); their volumes are `nas-nfs`, so a second GPU node could take them. Valkey (no
   persistence) runs on any node. The library is the PVC
-  `immich-library` on `nas-local-retain` (restic sidecar and restore
+  `immich-library` on `nas-nfs` (moved from `nas-local-retain` on 2026-12-27 by a
+  rename on the nas, same filesystem) (restic sidecar and restore
   initContainer in the server pod, host `immich`, minute 4, check Wednesdays 05:30;
   `thumbs/` and `encoded-video/` excluded); Postgres is the CNPG `Cluster` `immich-db` (2
   instances on `longhorn-single`, image `cloudnative-vectorchord`, extensions

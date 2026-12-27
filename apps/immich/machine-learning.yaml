@@ -1,5 +1,5 @@
 # Smart search, face and text recognition. The OpenVINO image runs on the
-# nas's Intel iGPU, which is why this is pinned there (see "Intel iGPU" in
+# Intel iGPU, so it runs only where one is (see "Intel iGPU" in
 # CLAUDE.md).
 apiVersion: apps/v1
 kind: Deployment
@@ -22,7 +22,7 @@ spec:
         app.kubernetes.io/name: immich-machine-learning
     spec:
       # any node with an Intel iGPU (label from NFD, see infra-intel-igpu); the
-      # nas-local PVs pin it to the node that holds them anyway
+      # volumes are NFS, so they follow
       nodeSelector:
         intel.feature.node.kubernetes.io/gpu: "true"
       containers:
