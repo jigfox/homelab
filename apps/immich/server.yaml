@@ -27,6 +27,10 @@ spec:
       # volumes are NFS, so they follow
       nodeSelector:
         intel.feature.node.kubernetes.io/gpu: "true"
+      # the restic sidecar backs the library up once more on shutdown; with the
+      # default 30s it is killed mid-run and its stale lock blocks every other
+      # app's forget for ~30 min
+      terminationGracePeriodSeconds: 300
       # IMMICH_HOST names the wildcard address: exporter-prometheus 0.300
       # builds its base URL as http://<host>:<port>/, and the default "::"
       # makes that invalid, so /metrics answers 400 to every request. A name

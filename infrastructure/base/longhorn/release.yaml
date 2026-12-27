@@ -30,7 +30,10 @@ spec:
       attacherReplicaCount: "2"
       provisionerReplicaCount: "2"
       resizerReplicaCount: "1"
-      snapshotterReplicaCount: "1"
+      # no snapshot.storage.k8s.io CRDs in the cluster (Longhorn's own backups
+      # don't need them), so the sidecar only logged 404s; quoted: the chart
+      # skips a bare 0
+      snapshotterReplicaCount: "0"
     defaultSettings:
       defaultDataPath: /var/mnt/longhorn-data
       storageReservedPercentageForDefaultDisk: "0"
