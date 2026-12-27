@@ -17,6 +17,7 @@ spec:
     name: healthchecks-outputs
     outputs:
       - ping_url
+      - mail_ping_address
   runnerPodTemplate:
     spec:
       # HEALTHCHECKSIO_API_KEY
