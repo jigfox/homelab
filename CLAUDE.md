@@ -252,7 +252,7 @@ only; the upgrade no longer calls them.
   `topf.yaml`), so merging one makes tuppr upgrade the cluster in its next
   window. The `kubernetes` group has `allowedVersions` set to the newest minor
   the running Talos supports (`MaximumKubernetesVersion` in Talos's
-  `pkg/machinery/compatibility/talos1XX`; 1.14 caps at 1.37): nothing else
+  `pkg/machinery/compatibility/talos1XX`; 1.15 caps at 1.38): nothing else
   stops an unsupported minor, the 1.38.0 PR was merged and had to be reverted.
   Raise it together with the Talos upgrade that supports the next minor. Renovate can edit those plain values only
   because `talos/.sops.yaml` sets `mac_only_encrypted` (a full MAC would break
