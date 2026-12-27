@@ -98,6 +98,12 @@ spec:
                   key: RESTIC_PASSWORD
             - name: RESTIC_BACKUP_OPTIONS
               value: --retry-lock 30m --exclude-file /etc/restic-ignore.txt
+            # the library is a hard NFS mount: on 2026-12-26 the nfs-server pod
+            # stayed Pending for 20h, the backup hung on it and its lock made
+            # every other pod's `restic forget` fail. Kill a backup after 2h
+            # (an incremental run takes minutes); the sidecar then unlocks.
+            - name: RESTIC_BACKUP_TIMEOUT
+              value: 2h
             - name: RESTIC_INSTANT_BACKUP
               value: "0"
             - name: RESTIC_HOST
