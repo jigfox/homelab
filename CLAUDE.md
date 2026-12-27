@@ -36,7 +36,11 @@ Flux pulls `main` every minute.
 
 Everything is managed through Flux; the former Pulumi setup is gone. Cluster objects that look Pulumi-made (hash-suffixed names,
 `pulumi.com/autonamed`) are unmanaged leftovers: adopt them into git (see
-"Adopting live objects") or delete them, nothing else owns them.
+"Adopting live objects") or delete them, nothing else owns them. Adopted
+objects can still carry fields only Pulumi owns, which no Flux or Helm apply
+removes (Authelia's litestream sidecar kept a rotated key as a literal env
+value that way): `mise run pulumi-leftovers` lists every such field git does not
+declare (paths only, exit 1 if any); remove them with a JSON patch.
 
 ## Adopting live objects
 

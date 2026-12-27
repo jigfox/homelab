@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="list fields in the cluster that only the old Pulumi setup owns and git does not declare (read-only; exit 1 if any)"
+#USAGE flag "--verbose" help "also list the objects that were skipped and why"
+set -euo pipefail
+# Server-side apply never removes a field owned by another field manager, so
+# values Pulumi once set survive every Flux/Helm apply that doesn't mention
+# them (Authelia's litestream sidecar kept a rotated access key that way).
+# Compares against `helm get manifest` and `flux build` of the local checkout;
+# prints paths only, never values. Needs cluster access, so not part of CI.
+root=$(git rev-parse --show-toplevel)
+args=()
+[ "${usage_verbose:-false}" = true ] && args+=(--verbose)
+exec python3 -I "$root/.mise/lib/pulumi-leftovers.py" "$root" ${args[@]+"${args[@]}"}
