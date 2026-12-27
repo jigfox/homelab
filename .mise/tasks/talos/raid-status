@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="Show /proc/mdstat and mdadm --detail of the nas array"
 set -euo pipefail
-cd "$(dirname "$0")/.."
-# shellcheck source=../lib/nas-raid.sh
+cd "$(dirname "$0")/../../../talos"
+# shellcheck source=../../../talos/lib/nas-raid.sh
 source lib/nas-raid.sh
 ip=$(nas_ip)
 talosctl -n "$ip" read /proc/mdstat

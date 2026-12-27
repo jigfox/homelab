@@ -5,7 +5,7 @@
 # scale its VMSingle/VMAlertmanager workloads back up, so both are
 # suspended/paused first. Everything changed is recorded in $STATE before it is changed, so longhorn-up can always undo it.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../../../talos"
 
 STATE="backup/longhorn-workloads.json"
 TIMEOUT=600

@@ -37,7 +37,7 @@ Flux pulls it every minute.
 | `infrastructure/configs/<x>/` | CRs that need their component's CRDs first                    |
 | `infrastructure/vars/`        | sops-encrypted `cluster-secrets` backing every `${VAR}`       |
 | `apps/<name>/`                | One directory per application                                 |
-| `talos/`                      | topf config (`topf.yaml`, patches, schematics) and mise tasks |
+| `talos/`                      | topf config (`topf.yaml`, patches, schematics)                |
 | `unifi/`                      | OpenTofu module for the UniFi Dream Machine                   |
 | `healthchecks/`               | OpenTofu module for the Healthchecks.io dead man's switch     |
 | `devices/`                    | sops-encrypted credentials of devices outside the cluster     |
@@ -48,8 +48,7 @@ Flux pulls it every minute.
 Tooling is pinned with [mise](https://mise.jdx.dev):
 
 ```sh
-mise install            # repo-wide tools
-cd talos && mise install  # talosctl, topf, tpi, cilium-cli
+mise install            # every tool, talosctl, topf, tpi and cilium-cli included
 ```
 
 Install the git hooks once, and reproduce CI locally (no sops key needed):
@@ -64,9 +63,9 @@ hk check --all --slow --profile ci
 ```sh
 # upgrades run in the cluster (tuppr, weekend windows) once the Renovate PR is merged;
 # these are the manual fallback, suspend the tuppr CRs first
-mise //talos:upgrade [--dry-run]       # Talos upgrade, node by node, waits for Longhorn health
-mise //talos:upgrade-k8s [--dry-run]   # Kubernetes upgrade via talosctl upgrade-k8s
-mise //talos:schematic-ids             # image factory schematic IDs
+mise run talos:upgrade [--dry-run]       # Talos upgrade, node by node, waits for Longhorn health
+mise run talos:upgrade-k8s [--dry-run]   # Kubernetes upgrade via talosctl upgrade-k8s
+mise run talos:schematic-ids             # image factory schematic IDs
 mise run install-cilium                # bootstrap Cilium on a freshly reset cluster
 ```
 

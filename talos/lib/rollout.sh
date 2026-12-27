@@ -71,7 +71,7 @@ fail_hint() {
   echo "unhealthy right now:" >&2
   cluster_problems | sed 's/^/  /' >&2 || true
   echo "replica-auto-balance stays disabled (original in $STATE);" >&2
-  echo "fix the cluster, then re-run: mise //talos:$TASK" >&2
+  echo "fix the cluster, then re-run: mise run talos:$TASK" >&2
   exit 1
 }
 

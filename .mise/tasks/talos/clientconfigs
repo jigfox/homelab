@@ -4,7 +4,7 @@
 # Both are generated offline from the sops secrets bundle, no node needs to be
 # reachable. The root mise.toml runs this on entering the repo.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../../../talos"
 
 renew_within=$((14 * 24 * 3600))
 

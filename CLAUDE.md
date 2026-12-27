@@ -32,7 +32,7 @@ Flux pulls `main` every minute.
 | `infrastructure/configs/lldap-groups/` | The `LLDAPGroup`s that Authelia's policies refer to (see "lldap operator"); the users are in the private repo `jigfox/homelab-users`. |
 | `infrastructure/configs/pocket-id-clients/` | The `PocketIDClient`s in namespace `sso` (Tinyauth today) plus the RoleBinding the operator needs to write their Secrets (see "pocket-id operator"). |
 | `infrastructure/configs/pocket-id-groups/` | The `PocketIDGroup`s (with the claims that replace Authelia's CEL) in namespace `sso` (see "pocket-id operator"); the users are in the private repo `jigfox/homelab-users`, directory `pocket-id/`. |
-| `talos/` | topf inputs: `topf.yaml` (nodes + data), patches in `all/`, `control-plane/`, `worker/`, and the schematics. `clusterconfig/` holds the gitignored `talosconfig`/`kubeconfig`. |
+| `talos/` | topf inputs: `topf.yaml` (nodes + data), patches in `all/`, `control-plane/`, `worker/`, and the schematics; its mise tasks are in `.mise/tasks/talos/`. `clusterconfig/` holds the gitignored `talosconfig`/`kubeconfig`. |
 
 Everything is managed through Flux; the former Pulumi setup is gone. Cluster objects that look Pulumi-made (hash-suffixed names,
 `pulumi.com/autonamed`) are unmanaged leftovers: adopt them into git (see
@@ -163,16 +163,17 @@ Secret gets the new key first; follow "Rotating the sops age key" in
 
 ## Commands
 
-Tooling is pinned in `mise.toml` (repo-wide) and `talos/mise.toml` (Talos-only:
-talosctl, tpi, cilium-cli); `mise install` in both, then work inside the
-directory. It is a mise monorepo, so Talos tasks run from the root as
-`mise //talos:<task>`. The single root `mise.lock` (`[monorepo] lockfile =
-true`) pins every tool of both configs, URL and checksum for `linux-x64` and
+Tooling is pinned in the single `mise.toml` (Talos tools included: talosctl,
+topf, tpi, cilium-cli); `mise install` once at the root. Talos tasks live in
+`.mise/tasks/talos/` and run as `mise run talos:<task>` from anywhere in the
+repo (each `cd`s into `talos/` itself). `mise.lock` (`[settings] lockfile =
+true`) pins every tool, URL and checksum for `linux-x64` and
 `macos-arm64` (the `pipx:qrcode` dependency graph in `.mise/locks/`); after
-changing a pin by hand run `mise lock` at the root (with a Python on `PATH` for
-the pipx entry, e.g. `mise x python@3.14 -- mise lock`). `KUBECONFIG` is exported at the root and `TALOSCONFIG`
-in `talos/`, both pointing into `talos/clusterconfig/`. Entering the repo runs
-`mise //talos:clientconfigs`, which generates both offline from the secrets
+changing a pin by hand run `mise lock` (with a Python on `PATH` for
+the pipx entry, e.g. `mise x python@3.14 -- mise lock`). `KUBECONFIG` and
+`TALOSCONFIG` are exported repo-wide, both pointing into `talos/clusterconfig/`.
+Entering the repo runs
+`mise run talos:clientconfigs`, which generates both offline from the secrets
 bundle (sops key needed) when missing or expiring within 14 days (`--force`
 regenerates them).
 `mise run install-cilium` bootstraps Cilium on a freshly reset cluster, using
@@ -205,12 +206,12 @@ topf render --online -o /tmp/out    # per-node machine configs, secrets included
 topf apply --dry-run                # diff against the live nodes, exit 2 if anything differs
 topf apply --nodes-filter '^node2$' --mode=no-reboot
 talosctl -n <ip> get mc v1alpha1 -o jsonpath='{.spec}' > backup/<host>.yaml  # gitignored; restore via apply-config
-mise //talos:schematic-ids          # image factory schematic ids resolved from the schematic-*.yaml files
-mise //talos:raid-create [--dry-run] <disk...>  # one-time: nas md RAID5 from by-id disks (wipes them); raid-add <disk> grows it, raid-status / raid-growfs
-mise //talos:upgrade [--dry-run]    # bump talosVersion in topf.yaml first; node by node, waits for Longhorn health, then runs the descheduler
-mise //talos:reboot [--dry-run] [--nodes-filter <regex>]  # reboot node by node with the upgrade's guards (drain, Longhorn/etcd healthy between nodes); refuses while topf apply --dry-run differs
-mise //talos:upgrade-k8s [--dry-run] [--sync-manifests]  # bump kubernetesVersion in topf.yaml first; --sync-manifests after changing extraManifests URLs
-mise //talos:longhorn-down [--dry-run] / longhorn-up  # park/restore manually, state in backup/longhorn-workloads.json
+mise run talos:schematic-ids          # image factory schematic ids resolved from the schematic-*.yaml files
+mise run talos:raid-create [--dry-run] <disk...>  # one-time: nas md RAID5 from by-id disks (wipes them); raid-add <disk> grows it, raid-status / raid-growfs
+mise run talos:upgrade [--dry-run]    # bump talosVersion in topf.yaml first; node by node, waits for Longhorn health, then runs the descheduler
+mise run talos:reboot [--dry-run] [--nodes-filter <regex>]  # reboot node by node with the upgrade's guards (drain, Longhorn/etcd healthy between nodes); refuses while topf apply --dry-run differs
+mise run talos:upgrade-k8s [--dry-run] [--sync-manifests]  # bump kubernetesVersion in topf.yaml first; --sync-manifests after changing extraManifests URLs
+mise run talos:longhorn-down [--dry-run] / longhorn-up  # park/restore manually, state in backup/longhorn-workloads.json
 ```
 
 Upgrades normally run in the cluster (see "tuppr" under "Cluster facts"):
@@ -218,7 +219,7 @@ merging the Renovate PR is enough. The mise tasks `upgrade`, `upgrade-k8s` and
 `reboot` stay as manual fallbacks; suspend the tuppr CRs first, otherwise the
 controller fights them.
 
-Upgrade Talos by hand with `mise //talos:upgrade`, not a bare `topf upgrade`. It goes
+Upgrade Talos by hand with `mise run talos:upgrade`, not a bare `topf upgrade`. It goes
 node by node (workers, control planes, nas last) without scaling anything down,
 and only moves on once every attached Longhorn volume is `healthy` with no
 replica rebuilding. `replica-auto-balance` is set to `disabled` for the
@@ -453,7 +454,7 @@ only; the upgrade no longer calls them.
   kustomization infra-tuppr-config` first (resume afterwards). Retry a `Failed` run with
   `tuppr.home-operations.com/reset="$(date)"`. A Talos upgrade by tuppr does not
   change `machine.install.image`, so afterwards `topf apply --dry-run` may show the
-  installer image (and `mise //talos:reboot` refuses until it is applied): check
+  installer image (and `mise run talos:reboot` refuses until it is applied): check
   after the first real upgrade and, if so, `topf apply --mode=no-reboot`.
   Talos 1.15 keeps etcd in the documents `EtcdCAConfig`/`EtcdMemberConfig`
   (`talos/control-plane/02-etcd.yaml.tpl`); a `.cluster.etcd` patch next to them
@@ -482,7 +483,7 @@ only; the upgrade no longer calls them.
 - **NAS storage** (`infra-nas-storage`, namespace `nas-storage`, privileged):
   the nas node has an mdadm RAID5 (`nas-data`, metadata 1.2, homehost `talos`)
   over its 2 TB NVMes, **not** the 1 TB `nvme3n1` (EPHEMERAL + Longhorn). Talos
-  1.14's `RAIDArrayConfig` only does raid1, so `mise //talos:raid-create`
+  1.14's `RAIDArrayConfig` only does raid1, so `mise run talos:raid-create`
   builds the array once from a privileged alpine pod and `raid-add` grows it
   (reshape, then `xfs_growfs`). Talos assembles it at boot (udev, symlink
   `/dev/disk/by-id/md-name-talos:nas-data`) and mounts the xfs through the

@@ -7,7 +7,7 @@
 # Talos only applies extraManifests at bootstrap and during upgrade-k8s, so a
 # changed manifest URL needs --sync-manifests (topf apply, then upgrade-k8s).
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../../../talos"
 
 dry_run="${usage_dry_run:-false}"
 sync="${usage_sync_manifests:-false}"

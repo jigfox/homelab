@@ -10,11 +10,11 @@
 # anything that wasn't applied on purpose. A failed run leaves replica
 # auto-balance disabled; re-running resumes with the nodes not yet rebooted.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../../../talos"
 
 STATE="backup/reboot-state.json"
 TASK=reboot
-# shellcheck source=../lib/rollout.sh
+# shellcheck source=../../../talos/lib/rollout.sh
 source lib/rollout.sh
 
 dry_run="${usage_dry_run:-false}"
@@ -54,7 +54,7 @@ etcd_healthy() {
 }
 
 if [[ -f backup/upgrade-state.json ]]; then
-  echo "an upgrade is unfinished (backup/upgrade-state.json); finish it with mise //talos:upgrade first" >&2
+  echo "an upgrade is unfinished (backup/upgrade-state.json); finish it with mise run talos:upgrade first" >&2
   exit 1
 fi
 

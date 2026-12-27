@@ -1,7 +1,7 @@
 # nas-only: the md RAID5 array and the kernel NFS server.
 #
 # Talos 1.14 can provision md arrays itself (RAIDArrayConfig) but only raid1,
-# so the RAID5 is created once by `mise //talos:raid-create`. Talos then
+# so the RAID5 is created once by `mise run talos:raid-create`. Talos then
 # assembles it at boot (udev incremental assembly, md-name symlink
 # /dev/disk/by-id/md-name-talos:nas-data) and mounts the xfs on it as
 # /var/mnt/nas-data. The array name and homehost must match that symlink.

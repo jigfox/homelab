@@ -6,11 +6,11 @@
 # A failed run leaves replica auto-balance disabled and re-running resumes with
 # the remaining nodes.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../../../talos"
 
 STATE="backup/upgrade-state.json"
 TASK=upgrade
-# shellcheck source=../lib/rollout.sh
+# shellcheck source=../../../talos/lib/rollout.sh
 source lib/rollout.sh
 
 dry_run="${usage_dry_run:-false}"

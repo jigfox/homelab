@@ -143,13 +143,13 @@ def check_versions() -> int:
     kube = yq(".kubernetesVersion", "talos/topf.yaml")[0]
     talos = yq(".talosVersion", "talos/topf.yaml")[0]
     kubectl = tomllib.loads(pathlib.Path("mise.toml").read_text())["tools"]["kubectl"]
-    talosctl = tomllib.loads(pathlib.Path("talos/mise.toml").read_text())["tools"]["talosctl"]
+    talosctl = tomllib.loads(pathlib.Path("mise.toml").read_text())["tools"]["talosctl"]
     bad = []
     # kubectl supports one minor version of skew in either direction
     if minor(kubectl)[0] != minor(kube)[0] or abs(minor(kubectl)[1] - minor(kube)[1]) > 1:
         bad.append(f"kubectl {kubectl} (mise.toml) is more than one minor away from Kubernetes {kube}")
     if minor(talosctl) != minor(talos):
-        bad.append(f"talosctl {talosctl} (talos/mise.toml) does not match Talos {talos}")
+        bad.append(f"talosctl {talosctl} (mise.toml) does not match Talos {talos}")
     # the tuppr plans carry the same versions (v-prefixed), so merging the
     # Renovate PR is what makes the cluster follow
     plans = []
