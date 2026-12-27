@@ -9,18 +9,23 @@ Flux pulls it every minute.
 
 ## Stack
 
-| Area          | Component                                                                     |
-| ------------- | ----------------------------------------------------------------------------- |
-| OS / nodes    | Talos Linux, configured with [topf](https://github.com/postfinance/topf)      |
-| GitOps        | Flux CD, secrets encrypted with [sops](https://github.com/getsops/sops) + age |
-| Networking    | Cilium (kube-proxy replacement, BGP, L2 announcements, Gateway API)           |
-| Storage       | Longhorn, 3 replicas, backups to S3                                           |
-| Certificates  | cert-manager                                                                  |
-| DNS           | external-dns                                                                  |
-| Auth          | Authelia + lldap (OIDC), gateway ExternalAuth for apps without OIDC           |
-| Policy        | Kyverno (required resource requests)                                          |
-| Observability | kube-prometheus-stack, KRR for resource sizing                                |
-| Scheduling    | descheduler (rebalances pods by requests)                                     |
+| Area          | Component                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| OS / nodes    | Talos Linux on four Turing RK1 (arm64) plus an x86 NAS, configured with [topf](https://github.com/postfinance/topf)            |
+| Upgrades      | [tuppr](https://github.com/home-operations/tuppr) (Talos and Kubernetes, in weekend windows), Renovate                         |
+| GitOps        | Flux CD, secrets encrypted with [sops](https://github.com/getsops/sops) + age                                                  |
+| Networking    | Cilium (kube-proxy replacement, BGP, L2 announcements, Gateway API), Multus for LAN interfaces                                 |
+| Router        | UniFi Dream Machine as code: OpenTofu, reconciled by tofu-controller                                                           |
+| Storage       | Longhorn, 3 replicas, backups to S3; NAS RAID5 via NFS (csi-driver-nfs) and local-path                                         |
+| Databases     | CloudNativePG (barman-cloud backups to S3); SQLite apps replicate with Litestream                                              |
+| Backups       | restic sidecars and etcd snapshots to one shared S3 repository                                                                 |
+| Certificates  | cert-manager                                                                                                                   |
+| DNS           | Technitium (LAN resolver, ad blocking), external-dns (Cloudflare, split DNS in Technitium and the router)                      |
+| Auth          | Pocket-ID (passkey OIDC), Tinyauth as gateway ExternalAuth for apps without OIDC; Authelia + lldap until the migration is done |
+| Policy        | Kyverno (required resource requests)                                                                                           |
+| Observability | VictoriaMetrics, VictoriaLogs, Grafana (grafana-operator), Healthchecks.io dead man's switch, KRR                              |
+| Scheduling    | descheduler (rebalances pods by requests)                                                                                      |
+| Hardware      | Intel iGPU device plugin with node-feature-discovery (Immich transcoding and ML)                                               |
 
 ## Layout
 
@@ -33,6 +38,10 @@ Flux pulls it every minute.
 | `infrastructure/vars/`        | sops-encrypted `cluster-secrets` backing every `${VAR}`       |
 | `apps/<name>/`                | One directory per application                                 |
 | `talos/`                      | topf config (`topf.yaml`, patches, schematics) and mise tasks |
+| `unifi/`                      | OpenTofu module for the UniFi Dream Machine                   |
+| `healthchecks/`               | OpenTofu module for the Healthchecks.io dead man's switch     |
+| `devices/`                    | sops-encrypted credentials of devices outside the cluster     |
+| `hk.pkl`                      | Every check: git hooks and the CI `check` hook                |
 
 ## Getting started
 
@@ -43,12 +52,11 @@ mise install            # repo-wide tools
 cd talos && mise install  # talosctl, topf, tpi, cilium-cli
 ```
 
-Reproduce CI locally (no sops key needed):
+Install the git hooks once, and reproduce CI locally (no sops key needed):
 
 ```sh
-.github/scripts/render.sh /tmp/rendered
-.github/scripts/helm-template.sh
-python3 .github/scripts/checks.py vars | secrets | disclosures | versions
+hk install --mise
+hk check --all --slow --profile ci
 ```
 
 ## Common tasks
@@ -62,7 +70,7 @@ mise //talos:schematic-ids             # image factory schematic IDs
 mise run install-cilium                # bootstrap Cilium on a freshly reset cluster
 ```
 
-Immich logs in only through Authelia (LDAP group `immich`, admins from
+Immich logs in only through Pocket-ID (group `immich`, admins from
 `cluster-admin`). If SSO is broken, re-enable password login temporarily. The
 settings come from the config file, so `immich-admin enable-password-login`
 has no effect; flip it there and push, then give the admin a password (OIDC
