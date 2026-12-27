@@ -19,6 +19,39 @@ spec:
           name: scrypted
           port: 80
           weight: 1
+      filters:
+        # tinyauth decides per request: its app rule for this host, group cluster-admin
+        - type: ExternalAuth
+          externalAuth:
+            protocol: HTTP
+            backendRef:
+              name: tinyauth
+              namespace: sso
+              port: 8080
+            http:
+              # tinyauth's nginx sidecar turns this into forward auth
+              # (apps/sso/tinyauth-ext-authz.conf); it sets X-Forwarded-Host/-Uri
+              # itself, so never pass them from the client
+              path: /ext-authz
+              allowedHeaders:
+                - accept
+                - authorization
+                - cookie
+                - user-agent
+                - x-forwarded-proto
+                - x-forwarded-for
+              allowedResponseHeaders:
+                - remote-user
+                - remote-groups
+                - remote-name
+                - remote-email
+        # Scrypted's header login (SCRYPTED_ADMIN_TOKEN in the StatefulSet): only
+        # requests Tinyauth allowed get here, and they arrive as admin
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: Authorization
+                value: Bearer ${SCRYPTED_ADMIN_TOKEN}
       matches:
         - path:
             type: PathPrefix

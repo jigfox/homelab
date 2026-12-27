@@ -989,6 +989,12 @@ only; the upgrade no longer calls them.
   tinyauth-acl`, which no controller serves, so they only carry ACLs. The
   ClusterRole `tinyauth-ingress-reader` (`apps/sso/tinyauth-rbac.yaml`) allows
   the read. Whoever can create Ingresses can add rules; only Flux and admins can.
+  Scrypted is behind it too, and its route additionally sets `Authorization:
+  Bearer ${SCRYPTED_ADMIN_TOKEN}` (cluster-secrets): Scrypted's header login
+  (`SCRYPTED_ADMIN_USERNAME`/`_TOKEN` env) then signs in every request Tinyauth
+  let through as the admin `scrypted`, so its own password is only break-glass
+  (`touch /server/volume/reset-login` in the pod wipes Scrypted's users on the
+  next `/login`).
 - **Authelia + lldap** (`apps/sso`) provide OIDC; apps authenticate against
   `https://sso.${GATEWAY_DOMAIN}` with password login disabled.
   Access is by LDAP group, deny by default: every OIDC client (defined in plain

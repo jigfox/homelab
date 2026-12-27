@@ -95,6 +95,12 @@ apps:
     oauth:
       whitelist: /.+/
       groups: cluster-admin
+  scrypted:
+    config:
+      domain: scrypted.${GATEWAY_DOMAIN}
+    oauth:
+      whitelist: /.+/
+      groups: cluster-admin
   prometheus:
     config:
       domain: prometheus.${GATEWAY_DOMAIN}
