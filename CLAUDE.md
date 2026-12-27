@@ -252,9 +252,13 @@ only; the upgrade no longer calls them.
   `topf.yaml`), so merging one makes tuppr upgrade the cluster in its next
   window. The `kubernetes` group has `allowedVersions` set to the newest minor
   the running Talos supports (`MaximumKubernetesVersion` in Talos's
-  `pkg/machinery/compatibility/talos1XX`; 1.15 caps at 1.38): nothing else
-  stops an unsupported minor, the 1.38.0 PR was merged and had to be reverted.
-  Raise it together with the Talos upgrade that supports the next minor. Renovate can edit those plain values only
+  `pkg/machinery/compatibility/talos1XY`): nothing else stops an unsupported
+  minor, the 1.38.0 PR was merged on Talos 1.14 and had to be reverted. The cap
+  is derived, not hand-edited: `mise run renovate:k8s-cap` reads it at the tag
+  of `talosVersion`, and on Renovate's `renovate/talos` PR the job `bump` of
+  the `k8s-cap` workflow runs it and pushes the result as `homelab-vendor`
+  (like the gateway-api job), so it rises in the same merge; the job `capped`
+  fails anywhere else until `renovate.json` matches. Renovate can edit those plain values only
   because `talos/.sops.yaml` sets `mac_only_encrypted` (a full MAC would break
   decryption); keep it. The generated flux components are ignored.
 - `prune: true` everywhere except `infra-cilium` — deleting the CNI's manifests

@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+#MISE description="Set allowedVersions of Renovate's kubernetes group to the newest minor that talosVersion in talos/topf.yaml supports"
+#USAGE flag "--check" help="Only compare; exit 1 if renovate.json differs"
+"""Talos caps the Kubernetes minor it runs (MaximumKubernetesVersion in
+siderolabs/talos pkg/machinery/compatibility/talos1XY). Renovate's kubernetes
+group must not offer anything newer: nothing else stops it (the 1.38.0 PR was
+merged on Talos 1.14 and had to be reverted). This reads the cap at the tag of
+talosVersion and writes it into renovate.json; the k8s-cap workflow runs it on
+Renovate's talos PR and pushes the result, and --check everywhere else."""
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+
+root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
+os.chdir(root)
+
+talos = re.search(r"^talosVersion:\s*v?(\d+)\.(\d+)\.(\d+)\s*$", open("talos/topf.yaml").read(), re.M)
+if not talos:
+    sys.exit("talosVersion not found in talos/topf.yaml")
+major, minor, patch = talos.groups()
+pkg = f"talos{major}{minor}"
+url = (f"https://raw.githubusercontent.com/siderolabs/talos/v{major}.{minor}.{patch}"
+       f"/pkg/machinery/compatibility/{pkg}/{pkg}.go")
+
+for attempt in range(5):
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            src = r.read().decode()
+        break
+    except OSError as e:
+        if attempt == 4:
+            sys.exit(f"fetching {url}: {e}")
+        time.sleep(5)
+
+cap = re.search(r'MaximumKubernetesVersion\s*=\s*semver\.MustParse\("(\d+)\.(\d+)\.', src)
+if not cap:
+    sys.exit(f"MaximumKubernetesVersion not found in {url}")
+want = f"{cap[1]}\\\\.{cap[2]}"  # as written in JSON: 1\\.38
+
+text = open("renovate.json").read()
+rule = re.compile(r'("groupName": "kubernetes",\s*"allowedVersions": "/\^v\?)(\d+\\\\\.\d+)(\\\\\./")')
+m = rule.search(text)
+if not m:
+    sys.exit('renovate.json: no "allowedVersions" right after "groupName": "kubernetes"')
+
+have = m[2]
+shown = f"{cap[1]}.{cap[2]}"
+if have == want:
+    print(f"renovate.json allows Kubernetes {shown}.x, the cap of Talos {major}.{minor}")
+    sys.exit(0)
+
+check = os.environ.get("usage_check") == "true" or "--check" in sys.argv[1:]
+if check:
+    print(f"renovate.json allows Kubernetes {have.replace(chr(92), '')}.x, Talos {major}.{minor} caps at "
+          f"{shown}; run: mise run renovate:k8s-cap", file=sys.stderr)
+    sys.exit(1)
+
+open("renovate.json", "w").write(rule.sub(lambda m: m[1] + want + m[3], text, count=1))
+print(f"renovate.json: kubernetes allowedVersions {have.replace(chr(92), '')}.x -> {shown}.x (Talos {major}.{minor})")
