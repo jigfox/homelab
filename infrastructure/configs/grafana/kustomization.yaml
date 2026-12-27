@@ -10,6 +10,7 @@ resources:
   - ./dashboards-charts.yaml
   - ./dashboard-longhorn.yaml
   - ./dashboard-alerts.yaml
+  - ./dashboard-logs.yaml
   - ./dashboard-energy.yaml
 configMapGenerator:
   - name: dashboard-energy
@@ -23,6 +24,14 @@ configMapGenerator:
   - name: dashboard-alerts
     files:
       - alerts.json=dashboards/alerts.json
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        # Flux must not substitute ${...} template variables of the JSON
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+  - name: dashboard-logs
+    files:
+      - logs.json=dashboards/logs.json
     options:
       disableNameSuffixHash: true
       annotations:

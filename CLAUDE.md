@@ -803,7 +803,7 @@ only; the upgrade no longer calls them.
   `kubernetes.pod_name`, `kubernetes.container_name` (the stream fields) and the
   pod labels. Queried in Grafana through the datasource `VictoriaLogs` (uid
   `victorialogs`, plugin pinned in `infrastructure/configs/grafana`), e.g. the
-  logs of a deleted tuppr Job: `{kubernetes.pod_namespace="tuppr"}` (Explore).
+  logs of a deleted tuppr Job: `{kubernetes.pod_namespace="tuppr"}` (Explore). The dashboard `Logs` (folder `Cluster`, `dashboards/logs.json`) browses them by namespace, pod, container and a search filter.
   The `logging` network policy admits the collectors and `monitoring` only.
 - **CNPG** (`infra-cnpg`, namespace `cnpg-system`): CloudNativePG operator plus the
   barman-cloud plugin (needs cert-manager for its own certificates). `Cluster`s

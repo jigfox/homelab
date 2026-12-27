@@ -1,0 +1,16 @@
+# Container logs from VictoriaLogs, filtered by namespace, pod, container and a
+# free-text search. The JSON is a generated ConfigMap (kustomization.yaml).
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: logs
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  folderRef: cluster
+  uid: logs
+  configMapRef:
+    name: dashboard-logs
+    key: logs.json
