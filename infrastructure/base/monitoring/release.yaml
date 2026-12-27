@@ -148,6 +148,19 @@ spec:
               group_wait: 0s
               group_interval: 1m
               repeat_interval: 1m
+              continue: true
+            # The same Watchdog mailed every ~30 minutes to the Healthchecks
+            # check homelab-mail (healthchecks/main.tf), through smtp-relay and
+            # iCloud like every alert mail. The relay accepts and queues mail
+            # it cannot deliver, so Alertmanager never sees that failure; the
+            # missing mails make Healthchecks alert from the outside.
+            - receiver: healthchecks-mail
+              matchers:
+                - alertname = "Watchdog"
+              group_wait: 0s
+              # repeat is only checked on group_interval ticks
+              group_interval: 5m
+              repeat_interval: 30m
             # A wallbox without its OCPP link to evcc is rebooted by a Home
             # Assistant automation behind this webhook (which rate-limits and
             # skips charging); `continue` keeps the mail to the owner.
@@ -203,6 +216,13 @@ spec:
           - name: healthchecks
             webhook_configs:
               - url_file: /etc/healthchecks/ping_url
+                send_resolved: false
+          # the check's <uuid>@hc-ping.com address (output mail_ping_address of
+          # the Terraform CR healthchecks, copied into cluster-secrets)
+          - name: healthchecks-mail
+            email_configs:
+              - to: ${HEALTHCHECKS_MAIL_PING}
+                require_tls: false
                 send_resolved: false
           - name: homeassistant-wallbox
             webhook_configs:

@@ -723,7 +723,14 @@ only; the upgrade no longer calls them.
   release. The always-firing `Watchdog` alert (chart default rule) is the dead
   man's switch: Alertmanager posts it every minute (receiver `healthchecks`,
   `url_file`) to a Healthchecks.io check, which mails from the outside when the
-  posts stop (cluster, VM stack or internet down). The check is OpenTofu
+  posts stop (cluster, VM stack or internet down). A second check, `homelab-mail`,
+  covers the mail path: Alertmanager also mails the Watchdog every ~30 min
+  (receiver `healthchecks-mail`) to the check's `<uuid>@hc-ping.com` address,
+  through smtp-relay and iCloud like every alert mail; Healthchecks alerts when
+  those stop, which Alertmanager itself cannot see (the relay accepts and
+  queues mail it cannot deliver). The address is the Terraform output
+  `mail_ping_address`, copied into `cluster-secrets` as `HEALTHCHECKS_MAIL_PING`
+  (email_configs has no file option); recreating the check changes it. The check is OpenTofu
   (`healthchecks/`, provider `kristofferahl/healthchecksio`), reconciled by the
   `Terraform` CR `healthchecks` in `monitoring` (`infra-healthchecks`,
   `approvePlan: auto`): it lives there because tofu-controller forbids
