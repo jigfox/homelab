@@ -411,7 +411,10 @@ only; the upgrade no longer calls them.
   before the next, so it may continue the next window). The health checks mirror
   `talos/lib/rollout.sh` (attached Longhorn volumes healthy, no replica rebuilding,
   Longhorn nodes Ready; tuppr's built-in gate adds Ready nodes, Talos services
-  and etcd), `policy.timeout` is 30m. Pre hook: `replica-auto-balance` to
+  and etcd), `policy.timeout` is 30m and `policy.drainTimeout` 20m (talosctl's
+  default 5m is too short while Longhorn moves single replicas off the node; a
+  failed drain leaves the node cordoned and tuppr deletes the failed Job, logs
+  included, so check `kubectl get nodes` after a `Failed` run). Pre hook: `replica-auto-balance` to
   `disabled`; post hooks: back to `best-effort` (the value in the Longhorn
   release) and one descheduler Job `descheduler-tuppr`. The hooks are
   `registry.k8s.io/kubectl` Jobs (`serviceAccountName: tuppr-hooks`, Roles in
@@ -443,6 +446,9 @@ only; the upgrade no longer calls them.
   change `machine.install.image`, so afterwards `topf apply --dry-run` may show the
   installer image (and `mise //talos:reboot` refuses until it is applied): check
   after the first real upgrade and, if so, `topf apply --mode=no-reboot`.
+  Talos 1.15 keeps etcd in the documents `EtcdCAConfig`/`EtcdMemberConfig`
+  (`talos/control-plane/02-etcd.yaml.tpl`); a `.cluster.etcd` patch next to them
+  is rejected.
   Urgent Kubernetes patch outside the window: bump the version and drop the
   `maintenance` block in the `KubernetesUpgrade` only, push, and restore the
   windows in a follow-up commit once it is `Completed` (done for 1.37.4 on

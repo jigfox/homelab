@@ -27,6 +27,10 @@ spec:
   policy:
     # talos/lib/rollout.sh NODE_TIMEOUT
     timeout: 30m
+    # talosctl drains for 5m by default; a node holding the only replica of a
+    # longhorn-single volume is blocked by the instance-manager PDB until
+    # Longhorn has rebuilt it elsewhere; a failed drain leaves the node cordoned
+    drainTimeout: 20m
   # the same guards as talos/lib/rollout.sh (cluster_problems); the built-in
   # gate already waits for Ready nodes, Talos services and etcd
   healthChecks:

@@ -83,7 +83,7 @@ start_rollout
 
 for node in ${todo[@]+"${todo[@]}"}; do
   echo "=== upgrading $node ==="
-  topf upgrade --nodes-filter "^$node\$" --confirm=false ||
+  topf upgrade --nodes-filter "^$node\$" --drain-timeout 20m --confirm=false ||
     fail_hint "topf upgrade failed on $node"
   wait_until "$node on Talos $target with all Longhorn volumes healthy" node_settled "$node" ||
     fail_hint "$node did not settle"
