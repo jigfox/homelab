@@ -817,7 +817,7 @@ only; the upgrade no longer calls them.
   persistence) runs on any node. The library is the PVC
   `immich-library` on `nas-nfs` (moved from `nas-local-retain` on 2026-12-27 by a
   rename on the nas, same filesystem) (restic sidecar and restore
-  initContainer in the server pod, host `immich`, minute 4, check Wednesdays 05:30;
+  initContainer in the server pod, host `immich`, minute 4 every 6h with a 2h `RESTIC_BACKUP_TIMEOUT`, check Wednesdays 05:30;
   `thumbs/` and `encoded-video/` excluded); Postgres is the CNPG `Cluster` `immich-db` (2
   instances on `longhorn-single`, image `cloudnative-vectorchord`, extensions
   created in `postInitApplicationSQL`, WAL archive and a daily `ScheduledBackup`

@@ -223,15 +223,22 @@ spec:
                   key: RESTIC_PASSWORD
             - name: RESTIC_BACKUP_OPTIONS
               value: --retry-lock 30m --exclude-file /etc/restic-ignore.txt
+            # the library is on nas-nfs (a hard mount): a backup hung on a dead
+            # nfs-server holds its lock and fails every other pod's forget. 2h
+            # is far above a normal run; a killed run keeps what it uploaded
+            # (restic saves its index while running), the next one continues.
+            - name: RESTIC_BACKUP_TIMEOUT
+              value: 2h
             - name: RESTIC_INSTANT_BACKUP
               value: "0"
             - name: RESTIC_HOST
               value: immich
             # the sidecars share one repository: backups start 8 minutes apart and
             # each checks it on its own weekday, so exclusive locks rarely collide
-            # (all eight 8-minute slots were taken: this one sits at minute 4)
+            # (all eight 8-minute slots were taken: this one sits at minute 4).
+            # Every 6h, longer than RESTIC_BACKUP_TIMEOUT, so runs never overlap.
             - name: BACKUP_CRON
-              value: 4 * * * *
+              value: 4 */6 * * *
             - name: CHECK_CRON
               value: 30 5 * * 3
             # all sidecars share one repository; forget needs it exclusively, so wait
