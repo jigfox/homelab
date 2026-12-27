@@ -23,11 +23,14 @@ spec:
       name: rfc2136
     sources:
       - gateway-httproute
+      # DNSEndpoints: records without a route (dnsendpoint-*.yaml)
+      - crd
     domainFilters:
       - sso.${GATEWAY_DOMAIN}
       - immich.${GATEWAY_DOMAIN}
       - opengym.${GATEWAY_DOMAIN}
       - id.${GATEWAY_DOMAIN}
+      - unifi.${GATEWAY_DOMAIN}
     txtOwnerId: internal
     # the ownership TXT records must land inside the zone: the record type
     # becomes a prefix label of the record's own name
@@ -40,6 +43,7 @@ spec:
       - --rfc2136-zone=immich.${GATEWAY_DOMAIN}
       - --rfc2136-zone=opengym.${GATEWAY_DOMAIN}
       - --rfc2136-zone=id.${GATEWAY_DOMAIN}
+      - --rfc2136-zone=unifi.${GATEWAY_DOMAIN}
       - --rfc2136-tsig-keyname=external-dns-internal
       - --rfc2136-tsig-secret-alg=hmac-sha256
       # Kubernetes expands $(TSIG_SECRET) from the env below at start

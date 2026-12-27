@@ -1,0 +1,21 @@
+# The UDM's own UI, answered by Technitium for LAN clients (zone unifi.
+# set up by hand like sso./immich., see "Split DNS" in CLAUDE.md). Public DNS
+# keeps only the A record: an AAAA there went stale when the ISP prefix
+# changed, so update UDM_IPV6 in cluster-secrets when it changes again.
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: unifi
+  namespace: external-dns
+spec:
+  endpoints:
+    - dnsName: unifi.${GATEWAY_DOMAIN}
+      recordType: A
+      recordTTL: 300
+      targets:
+        - ${UDM_IPV4}
+    - dnsName: unifi.${GATEWAY_DOMAIN}
+      recordType: AAAA
+      recordTTL: 300
+      targets:
+        - ${UDM_IPV6}

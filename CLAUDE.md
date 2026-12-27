@@ -374,7 +374,12 @@ only; the upgrade no longer calls them.
   zone (`domainFilters`). LAN clients therefore reach SSO through Gateway
   `cilium`, the internet through `public`. To split another public host, add
   its zone to Technitium the same way (TSIG key, update and transfer ACL, catalog override) and
-  its hostname to `domainFilters` and a `--rfc2136-zone`.
+  its hostname to `domainFilters` and a `--rfc2136-zone`. Records without a
+  route come from `DNSEndpoint`s (source `crd`, `dnsendpoint-*.yaml` next to the
+  release): today the zone `unifi.${GATEWAY_DOMAIN}`, the UDM's UI, A/AAAA from
+  `UDM_IPV4`/`UDM_IPV6` (cluster-secrets; the AAAA follows the ISP prefix, so
+  update it when the prefix changes). Cloudflare has only its A record: the
+  hand-made AAAA went stale with the cable prefix and was deleted on 2026-12-27.
   Nodes and pods do not ask Technitium: CoreDNS forwards to the nodes'
   resolvers, the UDM. Without NAT loopback the public address is a dead end
   from inside (it reaches the UDM's own UI), which breaks every OIDC token
