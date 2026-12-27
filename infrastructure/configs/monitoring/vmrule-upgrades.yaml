@@ -43,3 +43,22 @@ spec:
               {{ range printf `max by (target_version) (tuppr_kubernetesupgrade_info{name="%s"})` $labels.name | query }}{{ .Labels.target_version }}{{ end }}
             summary: Kubernetes upgrade {{ $labels.name }} is running.
             description: KubernetesUpgrade {{ $labels.name }} is in an active phase. The resolved mail means the run has ended; if it failed, KubernetesUpgradeFailed fires as well. Follow it with `kubectl get kubernetesupgrade {{ $labels.name }} -w`.
+        # A failed tuppr run leaves its node cordoned, and nothing uncordons
+        # it: on 2026-12-26 the nas stayed cordoned for 20h, every pod pinned
+        # to it (nfs-server included) stayed Pending, a restic backup hung on
+        # the dead NFS mount and its lock made every `restic forget` fail.
+        # Suppressed while a plan is in an active phase (the drains of a run
+        # cordon on purpose); `for` restarts whenever one is.
+        - alert: NodeCordonedTooLong
+          expr: |
+            max by (node) (kube_node_spec_unschedulable) == 1
+            unless on() (
+              max(tuppr_talos_upgrade_phase{phase=~"HealthChecking|PreHook|Draining|Upgrading|Rebooting|PostHook"}) == 1
+              or max(tuppr_kubernetes_upgrade_phase{phase=~"HealthChecking|Upgrading"}) == 1
+            )
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: Node {{ $labels.node }} has been cordoned for over an hour.
+            description: Node {{ $labels.node }} is unschedulable and no tuppr upgrade is running, so pods pinned to it stay Pending. After a failed tuppr run check `kubectl get talosupgrade,kubernetesupgrade` and the node's Talos version, then `kubectl uncordon {{ $labels.node }}`. During manual maintenance (mise tasks) silence it.
