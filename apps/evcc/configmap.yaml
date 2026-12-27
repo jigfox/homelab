@@ -12,7 +12,7 @@ data:
       host: evcc.${GATEWAY_DOMAIN}
       port: 7070
 
-    log: debug
+    log: info
     levels:
       cache: error
 
