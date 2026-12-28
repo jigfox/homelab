@@ -34,7 +34,7 @@ spec:
           containers:
             - name: psql
               # same image as the Cluster (psql 18); keep both tags in step
-              image: ghcr.io/imusmanmalik/timescaledb-postgis:18.7-3.7.0-202612222022-standard-trixie@sha256:a4589a643bebfa99d7bf3261780d772462de6fc8c668c65951aeb31e5993e04c
+              image: ghcr.io/imusmanmalik/timescaledb-postgis:18.7-3.7.1-202612281351-standard-trixie@sha256:9665abbb52049780cc88b3d043101eaafda3c3f6c23aba7c0d4286243def9978
               command: ["sh", "/schema/run.sh"]
               env:
                 - name: PGHOST
