@@ -18,6 +18,8 @@ resource "unifi_vpn_server" "wireguard" {
   name        = "WireGuard"
   subnet      = local.wireguard.subnet
   subnet_ipv6 = local.wireguard_subnet_v6
+  # endpoint the controller writes into the client configs it generates
+  client_address = local.ddns.host_name
 
   wireguard = {
     ip_version = "v4"
