@@ -3,10 +3,10 @@
 # networks moved in (here), then the old IoT/Work policies in the Internal zone
 # pairs go (they no longer match once the networks have left Internal).
 locals {
-  custom_zones = {
+  custom_zones = merge({
     iot  = { name = "IoT", network_ids = [unifi_network.iot.id] }
     work = { name = "Work", network_ids = [unifi_network.work.id] }
-  }
+  }, local.guest_zones) # guest.tf, only while guest_wifi_enabled
 }
 
 resource "unifi_firewall_zone" "this" {

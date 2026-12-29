@@ -156,7 +156,8 @@ locals {
   # it and never matches. Then recreate that pair's blocks (`tofu apply -replace=
   # 'unifi_firewall_policy.zone_block["<key>"]'`, appended at the end) or reorder
   # in the UI. Key "<source zone>-<destination zone>/<slug>", as above.
-  zone_policies = {
+  # guest.tf adds the Guest zone's policies while guest_wifi_enabled
+  zone_policies = merge(local.guest_zone_policies, {
     # IoT -> External: the internet and the LoadBalancer addresses. DNS to
     # Technitium, MQTT to mosquitto-lan, NTP and the iot-internet group to
     # non-private addresses only; the rest of IoT is dropped. Source ANY: the
@@ -307,7 +308,7 @@ locals {
       src      = { matching_target = "ANY" }
       dst      = { matching_target = "ANY" }
     }
-  }
+  })
 }
 
 resource "unifi_firewall_policy" "this" {

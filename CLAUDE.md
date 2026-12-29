@@ -1068,7 +1068,7 @@ only; the upgrade no longer calls them.
   a slug that is only in `unifi-vars`. A client the controller already knows
   additionally needs a temporary `import {}` (id =
   `nonsensitive()` MAC); the MAC then shows in the plan output of that
-  run. The four WLANs are `unifi_wlan.{main,devices_2g,iot,eap}` (`unifi/wlans.tf`):
+  run. The party guest Wi-Fi (`unifi/guest.tf`: network `Guest` VLAN 5, WLAN, zone `Guest`, policies merged into `zone_policies`) exists only while `local.guest_wifi_enabled` is true: internet, Technitium and the internal Gateway's 443 (Music Assistant party), nothing else; its keys `guest` in `networks`, `wlans`, `wlan_passphrases` and `internal_gateway_v4` in `firewall_cidrs` may stay while it is off. The four WLANs are `unifi_wlan.{main,devices_2g,iot,eap}` (`unifi/wlans.tf`):
   structure in HCL, only the SSID per WLAN in the key `wlans` of `unifi-vars`
   (JSON keyed by resource name, `{ssid}`). Passphrases are in the key
   `wlan_passphrases` (`{main, devices_2g, iot, main_ppsk}`) and go out

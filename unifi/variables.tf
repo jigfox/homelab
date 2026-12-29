@@ -6,7 +6,7 @@
 
 variable "networks" {
   description = <<-EOT
-    JSON object keyed by network resource name (default, homelab, iot, work), each
+    JSON object keyed by network resource name (default, homelab, iot, work, guest), each
     {subnet, dhcp_start, dhcp_stop, domain_name?, dhcp_dns?, dhcp_v6_dns?}. Holds every
     address of the LANs so nothing sensitive is in git.
   EOT
@@ -75,7 +75,7 @@ locals {
 
 variable "wlans" {
   description = <<-EOT
-    JSON object keyed by WLAN resource name (main, devices_2g, iot, eap), each
+    JSON object keyed by WLAN resource name (main, devices_2g, iot, eap, guest), each
     {ssid}. The SSIDs never appear in git.
   EOT
   type        = string
@@ -84,7 +84,7 @@ variable "wlans" {
 
 variable "wlan_passphrases" {
   description = <<-EOT
-    JSON object WLAN resource name -> passphrase (main, devices_2g, iot), plus
+    JSON object WLAN resource name -> passphrase (main, devices_2g, iot, guest), plus
     main_ppsk for the PPSK key of main. Sent write-only, see wlans.tf.
   EOT
   type        = string
@@ -110,7 +110,8 @@ variable "firewall_cidrs" {
     other RFC 1918 ranges are in HCL); public_gateway_v4 (plain address) and
     public_gateway_v6 (a /64 of the fiber prefix), the LoadBalancer addresses of the
     internet-facing Gateway `public`; lb_pool_v4 and lb_pool_v6, the internal LoadBalancer
-    pools (the policy internal-external/lan-to-lb). Addresses never appear in git.
+    pools (the policy internal-external/lan-to-lb); internal_gateway_v4 (plain address), the
+    internal Gateway `cilium` the guest Wi-Fi may reach (guest.tf). Addresses never appear in git.
   EOT
   type        = string
   sensitive   = true
