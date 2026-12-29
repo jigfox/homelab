@@ -42,7 +42,9 @@ resource "unifi_network" "guest" {
   }
 }
 
-# Both bands, WPA2-PSK; guests cannot reach each other (l2_isolation).
+# 5 GHz only, WPA2-PSK; guests cannot reach each other (l2_isolation). Not on
+# 2.4 GHz: the APs in devices_ap_group already carry four SSIDs there (main,
+# iot, eap, devices_2g), the radio's limit (api.err.TooManyWirelessNetwork).
 resource "unifi_wlan" "guest" {
   count = local.guest_wifi_enabled ? 1 : 0
 
@@ -50,8 +52,8 @@ resource "unifi_wlan" "guest" {
   security      = "wpapsk"
   network_id    = unifi_network.guest[0].id
   user_group_id = data.unifi_client_qos_rate.default.id
-  wlan_bands    = ["2g", "5g"]
-  wlan_band     = "both"
+  wlan_bands    = ["5g"]
+  wlan_band     = "5g"
   hide_ssid     = false
   l2_isolation  = true
   pmf_mode      = "disabled"
