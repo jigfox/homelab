@@ -95,6 +95,25 @@ spec:
       namespace: gateway-default
       sectionName: https
   rules:
+    # API clients (the tvOS dashboard app) cannot follow tinyauth's browser login:
+    # the paths they use skip it and rely on MA's own token auth on the websocket.
+    # Gateway API picks the most specific match, so these win over the / prefix.
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: music-assistant
+          port: 8095
+          weight: 1
+      matches:
+        - path:
+            type: Exact
+            value: /info
+        - path:
+            type: Exact
+            value: /ws
+        - path:
+            type: PathPrefix
+            value: /imageproxy
     - backendRefs:
         - group: ""
           kind: Service

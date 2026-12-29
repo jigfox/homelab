@@ -918,7 +918,9 @@ only; the upgrade no longer calls them.
   it discovers the speakers by mDNS and pushes the audio to them. PVC `music-assistant`
   (`longhorn`, 5Gi) on `/data` plus restic sidecar (host `music-assistant`, minute 44,
   check Thursdays 05:30). The route is behind the gateway's Tinyauth ExternalAuth
-  (`cluster-admin`, app rule in `apps/sso/tinyauth.yml`); MA has its own login, no SSO. The ABS
+  (`cluster-admin`, app rule in `apps/sso/tinyauth.yml`), except `/info`, `/ws` and
+  `/imageproxy`, which the tvOS app calls without a browser login; MA has its own
+  login, no SSO. The ABS
   provider (`http://audiobookshelf.audiobookshelf`, the network policy there allows
   `homeassistant`) logs in with the ABS API key `music` of the root user `jens` (there
   is no separate kids user yet), so ABS password login stays off; all NFC cards share
