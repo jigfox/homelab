@@ -21,6 +21,21 @@ spec:
         name: kyverno
         namespace: flux-system
   values:
+    # Policy reports are unused (require-resources enforces with Deny), and the
+    # reports controller and background scans put steady load on the apiserver.
+    features:
+      admissionReports:
+        enabled: false
+      aggregateReports:
+        enabled: false
+      policyReports:
+        enabled: false
+      validatingAdmissionPolicyReports:
+        enabled: false
+      backgroundScan:
+        enabled: false
+    reportsController:
+      enabled: false
     admissionController:
       container:
         resources:
