@@ -917,10 +917,9 @@ only; the upgrade no longer calls them.
   "Anyone on the same network"). Like matter it has the `macvlan-dhcp` LAN interface, so
   it discovers the speakers by mDNS and pushes the audio to them. PVC `music-assistant`
   (`longhorn`, 5Gi) on `/data` plus restic sidecar (host `music-assistant`, minute 44,
-  check Thursdays 05:30). The route is behind the gateway's Tinyauth ExternalAuth
-  (`cluster-admin`, app rule in `apps/sso/tinyauth.yml`), except `/info`, `/ws` and
-  `/imageproxy`, which the tvOS app calls without a browser login; MA has its own
-  login, no SSO. The ABS
+  check Thursdays 05:30). The route (internal gateway only) has no Tinyauth ExternalAuth: MA has its
+  own login, no SSO, and neither party guests (QR code join links) nor the tvOS
+  dashboard app can do an SSO browser login. The ABS
   provider (`http://audiobookshelf.audiobookshelf`, the network policy there allows
   `homeassistant`) logs in with the ABS API key `music` of the root user `jens` (there
   is no separate kids user yet), so ABS password login stays off; all NFC cards share

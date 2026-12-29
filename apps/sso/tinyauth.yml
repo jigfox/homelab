@@ -83,12 +83,6 @@ apps:
     oauth:
       whitelist: /.+/
       groups: cluster-admin
-  music:
-    config:
-      domain: music.${GATEWAY_DOMAIN}
-    oauth:
-      whitelist: /.+/
-      groups: cluster-admin
   nodered:
     config:
       domain: node-red.${GATEWAY_DOMAIN}
