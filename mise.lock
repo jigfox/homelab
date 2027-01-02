@@ -54,19 +54,19 @@ url_api = "https://api.github.com/repos/fluxcd/flux2/releases/assets/860545793"
 provenance = "cosign"
 
 [[tools.fnox]]
-version = "1.56.0"
+version = "1.58.0"
 backend = "packslip:github.com/jdx/fnox"
-specifiers = ["v1.56.0"]
+specifiers = ["v1.58.0"]
 
 [tools.fnox."platforms.linux-x64"]
-checksum = "sha256:856e1833cc920e60260e4e7e6adf23a9f81819476902184b2e6dc7783c0c7e8e"
-url = "https://github.com/jdx/fnox/releases/download/v1.56.0/fnox-x86_64-unknown-linux-gnu.tar.gz"
+checksum = "sha256:83951ff1a7fa56ca659c9af547a21de329f5d3c2ad414d94ca199a438f554db2"
+url = "https://github.com/jdx/fnox/releases/download/v1.58.0/fnox-x86_64-unknown-linux-gnu.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
 repository_ids = { repository = "1078762196" }
 
 [tools.fnox."platforms.macos-arm64"]
-checksum = "sha256:b218b0352bc66e1610ee745216215babe63cfb2b68d87f9936ecd316415e391b"
-url = "https://github.com/jdx/fnox/releases/download/v1.56.0/fnox-aarch64-apple-darwin.tar.gz"
+checksum = "sha256:4e9c1293d6c5901072839a1475932551d77c9c684602a5c963d3f781a513dfbd"
+url = "https://github.com/jdx/fnox/releases/download/v1.58.0/fnox-aarch64-apple-darwin.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/fnox/.github/workflows/release.yml"
 repository_ids = { repository = "1078762196" }
 
