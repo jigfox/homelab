@@ -26,15 +26,27 @@ spec:
             summary: The restic repository has no etcd snapshot at all.
         # the app sidecars back up hourly and restic-exporter refreshes every
         # 30 min, so a healthy host is at most ~2.5h old. etcd is daily
-        # (above); knx-editor runs only while Home Assistant scales it up.
+        # (above); knx-editor runs only while Home Assistant scales it up;
+        # immich runs every 6h (below).
         - alert: ResticBackupStale
-          expr: time() - max by (client_hostname) (restic_backup_timestamp{client_hostname!~"etcd|knx-editor"}) > 4 * 3600
+          expr: time() - max by (client_hostname) (restic_backup_timestamp{client_hostname!~"etcd|knx-editor|immich"}) > 4 * 3600
           for: 30m
           labels:
             severity: warning
           annotations:
             summary: No restic snapshot of {{ $labels.client_hostname }} for more than 4 hours.
             description: Check the logs of the restic sidecar (or CronJob) of that host.
+        # immich backs up every 6h (apps/immich), so a healthy snapshot is at
+        # most ~6.5h old; 13h lets one failed run (e.g. a Wasabi hiccup) pass
+        # and alerts when two in a row fail.
+        - alert: ResticBackupStale
+          expr: time() - max by (client_hostname) (restic_backup_timestamp{client_hostname="immich"}) > 13 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: No restic snapshot of {{ $labels.client_hostname }} for more than 13 hours.
+            description: Check the logs of the restic sidecar of immich-server.
         # A pod killed while it holds a lock leaves it behind. Backups still
         # succeed (shared lock), but every forget/check/prune needs the
         # repository exclusively and fails after --retry-lock, the etcd-backup
