@@ -859,8 +859,14 @@ only; the upgrade no longer calls them.
 - **openGym** (`apps/opengym`, `opengym.${GATEWAY_DOMAIN}`): workout tracker
   (`github.com/DuarteSantos8/openGym`), one StatefulSet pod with the `web` (nginx,
   8080, proxies `/api`) and `api` (node, 3000, JSON files in `/data`, PVC
-  `opengym-data` on `longhorn`) containers, both pinned to the same upstream
-  version (the optional MCP image is not deployed). Restic sidecar and restore
+  `opengym-data` on `longhorn`) and `mcp` (node, 3100, no volume) containers,
+  all pinned to the same upstream version (Renovate group `opengym`). The MCP
+  server answers at `https://opengym.${GATEWAY_DOMAIN}/mcp` (web's nginx
+  proxies `/mcp` and the OAuth discovery documents; `MCP=on` on the api serves
+  the sign-in): MCP clients sign in with OAuth and get a scoped `ogt_` token,
+  listed and revocable under Settings → API tokens. Claude Code: `claude mcp
+  add --transport http opengym https://opengym.${GATEWAY_DOMAIN}/mcp`, then
+  `/mcp` → Authenticate. Restic sidecar and restore
   initContainer as in mealie (host `opengym`, minute 12, check Mondays 05:30), no
   litestream. Login is OIDC only (Pocket-ID, `PocketIDClient` `opengym`: groups
   `opengym` and `cluster-admin`; `OIDC_ROLE_MAP` makes `cluster-admin` members
