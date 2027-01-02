@@ -51,7 +51,7 @@ spec:
             - containerPort: 8080
               name: http
               protocol: TCP
-          image: ghcr.io/jigfox/doko:0.1.0@sha256:6e9dfc600823f26d904456fc25d97e014e333c9564ad8a0920a8c9fc1f0ac4d7
+          image: ghcr.io/jigfox/doko:0.1.1@sha256:5da8ac14d9c878ebc347eb1e76015c26b6a2bf7e19fdd23df1862fcae0f2932d
           env:
             # litestream needs WAL mode; the busy timeout covers its checkpoints
             - name: DB_DSN
