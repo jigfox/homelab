@@ -1310,8 +1310,11 @@ only; the upgrade no longer calls them.
   `mqtt.${GATEWAY_DOMAIN}:8883` via the LoadBalancer `mosquitto-lan`, which
   exposes only 8883. The certificate is the cert-manager `Certificate` `mqtt`
   (RSA, so Tasmota validates it against Let's Encrypt's root with
-  `SetOption132 1`); the `cert-reload` sidecar restarts mosquitto when it is
-  renewed. The logins are the `users` key of the sops Secret
+  `SetOption132 0`, the default; `1` pins a fingerprint of the server key,
+  which cert-manager rotates on every renewal: on 2027-01-02 that locked all
+  Tasmotas out with `TLS connection error: 1`; Pumpe, unplugged then, still
+  has `1` and needs `SetOption132 0` when it is plugged in again); the `cert-reload` sidecar
+  restarts mosquitto when it is renewed. The logins are the `users` key of the sops Secret
   `mosquitto-users` (`apps/mosquitto/secrets.yaml`), one `name:password` line
   each, hashed into the password file by the `auth` init container; restart
   mosquitto after adding one. A Tasmota's username is its topic
@@ -1329,7 +1332,7 @@ only; the upgrade no longer calls them.
   `sops -d --extract '["data"]["tasmota_46901C"]' devices/tasmota.yaml`.
   A new plug needs a `WebPassword` (and its entry there) plus its MQTT setup:
   a `users` line, `MqttUser`/`MqttPassword`, `MqttHost mqtt.${GATEWAY_DOMAIN}`,
-  `MqttPort 8883`, `SetOption132 1`, `SetOption103 1`. For the alert
+  `MqttPort 8883`, `SetOption132 0`, `SetOption103 1`. For the alert
   `TasmotaDeviceOffline` (VMRule `homeassistant`), also add the device's
   `sensor.<name>_ssid` to `prometheus.filter.include_entities` in
   `apps/homeassistant/configmap.yaml`.
