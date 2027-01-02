@@ -70,3 +70,11 @@ metadata:
   namespace: sso
 spec:
   friendlyName: paperless
+---
+apiVersion: pocketid.jigfox.github.io/v1alpha1
+kind: PocketIDGroup
+metadata:
+  name: doko
+  namespace: sso
+spec:
+  friendlyName: doko

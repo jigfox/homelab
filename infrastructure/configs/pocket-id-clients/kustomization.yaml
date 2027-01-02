@@ -12,3 +12,4 @@ resources:
   - ./audiobookshelf.yaml
   - ./immich.yaml
   - ./headlamp.yaml
+  - ./doko.yaml
