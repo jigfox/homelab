@@ -7,7 +7,8 @@ spec:
   dnsNames:
     - "mqtt.${GATEWAY_DOMAIN}"
   # RSA, so Tasmota can validate the chain against its built-in ISRG Root X1
-  # (SetOption132 1) instead of pinning a fingerprint that breaks on renewal
+  # (SetOption132 0) instead of pinning a fingerprint (SetOption132 1) of
+  # the key, which cert-manager rotates on every renewal
   privateKey:
     algorithm: RSA
     size: 2048
