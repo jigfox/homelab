@@ -51,11 +51,31 @@ spec:
             - containerPort: 8080
               name: http
               protocol: TCP
-          image: jigfox/doko:latest
+          image: ghcr.io/jigfox/doko:0.1.0@sha256:6e9dfc600823f26d904456fc25d97e014e333c9564ad8a0920a8c9fc1f0ac4d7
           env:
             # litestream needs WAL mode; the busy timeout covers its checkpoints
             - name: DB_DSN
               value: /data/doko.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)
+            - name: OIDC_ENABLED
+              value: "true"
+            - name: OIDC_ISSUER_URL
+              value: https://id.${GATEWAY_DOMAIN}
+            - name: OIDC_REDIRECT_URL
+              value: https://doko.${GATEWAY_DOMAIN}/api/v1/auth/callback
+            # client id and secret are written by the pocket-id operator
+            # (PocketIDClient doko in infrastructure/configs/pocket-id-clients);
+            # who may log in is its allowedGroups. The session cookie key is
+            # derived from the client secret, so rotating it signs everyone out.
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: doko-oidc
+                  key: client-id
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: doko-oidc
+                  key: client-secret
           volumeMounts:
             - name: data
               mountPath: /data
