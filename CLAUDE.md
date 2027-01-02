@@ -1312,8 +1312,7 @@ only; the upgrade no longer calls them.
   (RSA, so Tasmota validates it against Let's Encrypt's root with
   `SetOption132 0`, the default; `1` pins a fingerprint of the server key,
   which cert-manager rotates on every renewal: on 2027-01-02 that locked all
-  Tasmotas out with `TLS connection error: 1`; Pumpe, unplugged then, still
-  has `1` and needs `SetOption132 0` when it is plugged in again); the `cert-reload` sidecar
+  Tasmotas out with `TLS connection error: 1`); the `cert-reload` sidecar
   restarts mosquitto when it is renewed. The logins are the `users` key of the sops Secret
   `mosquitto-users` (`apps/mosquitto/secrets.yaml`), one `name:password` line
   each, hashed into the password file by the `auth` init container; restart
@@ -1336,6 +1335,15 @@ only; the upgrade no longer calls them.
   `TasmotaDeviceOffline` (VMRule `homeassistant`), also add the device's
   `sensor.<name>_ssid` to `prometheus.filter.include_entities` in
   `apps/homeassistant/configmap.yaml`.
+- **Reminder, spring 2027: Pumpe (`tasmota_46901C`) still has
+  `SetOption132 1`.** It was unplugged for the winter when the other Tasmotas
+  were switched to `SetOption132 0` (2027-01-02), so it cannot reach mosquitto
+  when it is plugged in again, and from April (when the VMRule's winter
+  exclusion ends) `TasmotaDeviceOffline` fires for it. Once it is on the WiFi:
+  `curl -G http://<pumpe>/cm --data-urlencode user=admin --data-urlencode
+  "password=$(sops -d --extract '["data"]["tasmota_46901C"]' devices/tasmota.yaml)"
+  --data-urlencode 'cmnd=SetOption132 0'`, check its console for
+  `MQT: Connected`, then delete this bullet.
 - **Heat meter** (Itron CF Echo II): read by a Hichi IR WiFi v2 (ESP32-C3,
   ottelo Tasmota build, topic `tasmota_2B61D0`, client `tasmota-4`) through
   its optical M-Bus port; the SML script is `devices/hichi-cf-echo-ii.tas`
