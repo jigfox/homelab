@@ -29,6 +29,11 @@ spec:
             # only parsed by nginx (kube-dns), the backend is an IP
             - name: RESOLVER
               value: 10.96.0.10
+            # /mcp and its health check go to the mcp container in the same pod
+            - name: MCP_BACKEND
+              value: 127.0.0.1
+            - name: MCP_PORT
+              value: "3100"
           image: ghcr.io/duartesantos8/opengym-web:1.4.7
           name: web
           ports:
@@ -101,6 +106,9 @@ spec:
               value: "1"
             - name: OIDC_EMAIL_LINKING
               value: "1"
+            # serves the OAuth sign-in of MCP clients and shows /mcp in Settings
+            - name: MCP
+              value: "on"
           image: ghcr.io/duartesantos8/opengym-api:1.4.7
           name: api
           ports:
@@ -128,6 +136,46 @@ spec:
               memory: 128Mi
             limits:
               memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsUser: 1000
+            runAsGroup: 1000
+        # MCP over HTTPS (docs/MCP_REMOTE.md upstream): no data, no secret; every
+        # request carries a scoped ogt_ token that it checks with the api
+        - env:
+            - name: MCP_PORT
+              value: "3100"
+            - name: OPENGYM_API_URL
+              value: http://127.0.0.1:3000
+            - name: ORIGIN
+              value: https://opengym.${GATEWAY_DOMAIN}
+          image: ghcr.io/duartesantos8/opengym-mcp:1.4.7
+          name: mcp
+          ports:
+            - containerPort: 3100
+              name: mcp
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /mcp/health
+              port: 3100
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /mcp/health
+              port: 3100
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              memory: 192Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

@@ -286,6 +286,15 @@
       "groupName": "litestream"
     },
     {
+      "description": "openGym's web, api and mcp images are one upstream release and move together",
+      "matchPackageNames": [
+        "ghcr.io/duartesantos8/opengym-web",
+        "ghcr.io/duartesantos8/opengym-api",
+        "ghcr.io/duartesantos8/opengym-mcp"
+      ],
+      "groupName": "opengym"
+    },
+    {
       "description": "dashboards change visibly, always review",
       "matchDatasources": ["custom.grafana-dashboards"],
       "automerge": false
