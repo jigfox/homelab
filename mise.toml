@@ -21,7 +21,7 @@ sops = "3.13.3"
 talosctl = "1.15.0" # same minor as talosVersion in talos/topf.yaml (checks.py versions)
 uv = "0.14.0" # runs the pipx: tool above
 yq = "4.55.1"
-zizmor = "1.33.1"
+zizmor = "1.34.0"
 
 [env]
 KUBECONFIG = { value = "{{config_root}}/talos/clusterconfig/kubeconfig" }
